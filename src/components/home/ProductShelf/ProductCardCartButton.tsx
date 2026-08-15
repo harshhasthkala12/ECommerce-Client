@@ -1,0 +1,55 @@
+"use client";
+
+import { ListFilter, ShoppingBag } from "lucide-react";
+import Link from "next/link";
+import toast from "react-hot-toast";
+
+import { addItem, createCartItem } from "@/features/cart";
+import { setActiveModal } from "@/features/ui";
+import { useAppDispatch } from "@/hooks/redux";
+import type { Product } from "@/types";
+
+export function ProductCardCartButton({ product }: { product: Product }) {
+  const dispatch = useAppDispatch();
+  const cartItem = createCartItem(product);
+
+  if (product.isAvailable && product.variants.length > 0) {
+    return (
+      <Link
+        href={`/products/${product.slug}`}
+        aria-label={`Choose options for ${product.name}`}
+        className="button-base border-border text-foreground hover:bg-muted size-11 shrink-0 border bg-transparent px-0 sm:w-auto sm:px-3"
+      >
+        <ListFilter aria-hidden className="size-4" />
+        <span className="sr-only sm:not-sr-only">Options</span>
+      </Link>
+    );
+  }
+
+  const addToCart = () => {
+    if (!cartItem) return;
+
+    dispatch(addItem(cartItem));
+    toast.success(`${product.name} added to your bag`);
+    dispatch(setActiveModal("cart"));
+  };
+
+  return (
+    <button
+      type="button"
+      onClick={addToCart}
+      disabled={!cartItem}
+      aria-label={
+        cartItem
+          ? `Add ${product.name} to cart`
+          : `${product.name} is unavailable`
+      }
+      className="button-base border-border text-foreground hover:bg-muted size-11 shrink-0 border bg-transparent px-0 sm:w-auto sm:px-3"
+    >
+      <ShoppingBag aria-hidden className="size-4" />
+      <span className="sr-only sm:not-sr-only">
+        {cartItem ? "Add" : "Unavailable"}
+      </span>
+    </button>
+  );
+}

@@ -1,0 +1,9 @@
+export { BrandStory } from "./BrandStory/BrandStory";
+export { FeaturedCategories } from "./FeaturedCategories/FeaturedCategories";
+export { FeaturedProducts } from "./FeaturedProducts/FeaturedProducts";
+export { Hero } from "./Hero/Hero";
+export { NewArrivals } from "./NewArrivals/NewArrivals";
+export { OccasionCollections } from "./OccasionCollections/OccasionCollections";
+export { PersonalizedBanner } from "./PersonalizedBanner/PersonalizedBanner";
+export { Testimonials } from "./Testimonials/Testimonials";
+export { WhyChooseUs } from "./WhyChooseUs/WhyChooseUs";

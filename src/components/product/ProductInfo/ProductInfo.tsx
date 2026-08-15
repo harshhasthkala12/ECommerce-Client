@@ -1,0 +1,163 @@
+"use client";
+
+import { Heart, Share2, Star } from "lucide-react";
+import { useMemo, useState } from "react";
+import toast from "react-hot-toast";
+
+import { addItem, createCartItem } from "@/features/cart";
+import { setActiveModal } from "@/features/ui";
+import { useAppDispatch } from "@/hooks/redux";
+import type { Product, ProductVariant } from "@/types";
+
+import { Availability } from "../Availability/Availability";
+import { Price } from "../Price/Price";
+import { StickyMobileCTA } from "../StickyMobileCTA/StickyMobileCTA";
+import { VariantSelector } from "../VariantSelector/VariantSelector";
+
+export function ProductInfo({
+  product,
+  selectedVariant,
+  onVariantChange,
+}: {
+  product: Product;
+  selectedVariant?: ProductVariant;
+  onVariantChange: (variant: ProductVariant) => void;
+}) {
+  const dispatch = useAppDispatch();
+  const [added, setAdded] = useState(false);
+
+  const price = selectedVariant?.price ?? product.pricing;
+  const needsVariant = product.variants.length > 0;
+
+  const canBuy =
+    product.isAvailable &&
+    (!needsVariant || Boolean(selectedVariant?.isActive));
+
+  const ratingLabel = useMemo(
+    () =>
+      `${product.ratings.average.toFixed(1)} out of 5 from ${product.reviewCount} reviews`,
+    [product.ratings.average, product.reviewCount],
+  );
+
+  const add = () => {
+    if (needsVariant && !selectedVariant) {
+      toast.error("Please choose an option before adding to your bag.");
+      return;
+    }
+
+    const cartItem = createCartItem(product, selectedVariant);
+
+    if (!canBuy || !cartItem) {
+      toast.error("This product cannot be added right now.");
+      return;
+    }
+
+    dispatch(addItem(cartItem));
+
+    setAdded(true);
+
+    toast.success(`${product.name} added to your bag`);
+
+    // Open the same cart sidebar used by CartButton
+    dispatch(setActiveModal("cart"));
+
+    window.setTimeout(() => setAdded(false), 1800);
+  };
+
+  return (
+    <section
+      aria-labelledby="product-title"
+      className="lg:sticky lg:top-28 lg:self-start"
+    >
+      <p className="text-muted-foreground text-xs font-medium tracking-[0.16em] uppercase">
+        {product.category}
+      </p>
+      <h1
+        id="product-title"
+        className="font-display text-foreground mt-3 text-[clamp(2.25rem,4vw,3.75rem)] leading-[1.05]"
+      >
+        {product.name}
+      </h1>
+      {product.shortDescription ? (
+        <p className="text-muted-foreground mt-5 max-w-xl text-base leading-7">
+          {product.shortDescription}
+        </p>
+      ) : null}
+      <div
+        className="mt-5 flex items-center gap-2 text-sm"
+        aria-label={ratingLabel}
+      >
+        <Star aria-hidden className="fill-warning text-warning size-4" />
+        <span className="font-semibold">
+          {product.ratings.average.toFixed(1)}
+        </span>
+        <span className="text-muted-foreground">
+          ({product.reviewCount} reviews)
+        </span>
+      </div>
+      <div className="border-border mt-7 border-y py-6">
+        <Price price={price} compareAtPrice={selectedVariant?.compareAtPrice} />
+        <div className="mt-3">
+          <Availability available={canBuy} />
+        </div>
+      </div>
+      <div className="mt-7">
+        <VariantSelector
+          variants={product.variants}
+          selectedSku={selectedVariant?.sku}
+          onSelect={onVariantChange}
+        />
+      </div>
+      <div className="mt-8 hidden gap-3 sm:flex lg:flex">
+        <button
+          type="button"
+          onClick={add}
+          disabled={!product.isAvailable}
+          className="button-base bg-foreground text-background hover:bg-foreground/90 h-14 flex-1 rounded-full text-sm disabled:opacity-40"
+        >
+          {added
+            ? "Added to bag"
+            : product.isAvailable
+              ? "Add to bag"
+              : "Unavailable"}
+        </button>
+        <button
+          type="button"
+          aria-label="Save to wishlist — coming soon"
+          title="Wishlist coming soon"
+          className="center border-border size-14 rounded-full border"
+        >
+          <Heart aria-hidden className="size-5" />
+        </button>
+        <button
+          type="button"
+          aria-label="Share — coming soon"
+          title="Sharing coming soon"
+          className="center border-border size-14 rounded-full border"
+        >
+          <Share2 aria-hidden className="size-5" />
+        </button>
+      </div>
+      {product.tags.length ? (
+        <ul aria-label="Product tags" className="mt-8 flex flex-wrap gap-2">
+          {product.tags.map((tag) => (
+            <li
+              key={tag}
+              className="bg-muted text-muted-foreground rounded-full px-3 py-1 text-xs"
+            >
+              {tag}
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      <StickyMobileCTA
+        name={product.name}
+        price={price}
+        compareAtPrice={selectedVariant?.compareAtPrice}
+        available={product.isAvailable}
+        added={added}
+        onAdd={add}
+      />
+    </section>
+  );
+}
