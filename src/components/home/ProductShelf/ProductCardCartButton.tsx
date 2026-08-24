@@ -27,7 +27,11 @@ export function ProductCardCartButton({ product }: { product: Product }) {
   }
 
   const addToCart = () => {
-    if (!cartItem) return;
+    if (!cartItem) {
+      if (process.env.NODE_ENV === "development")
+        console.debug("[cart] Product-card Add stopped: cart-item validation rejected the product.", { product });
+      return;
+    }
 
     dispatch(addItem(cartItem));
     toast.success(`${product.name} added to your bag`);

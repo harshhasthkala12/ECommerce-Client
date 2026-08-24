@@ -10,7 +10,10 @@ const validPrice = (value: unknown): value is number =>
   typeof value === "number" && Number.isFinite(value) && value >= 0;
 
 function parseItem(value: unknown): CartItem | null {
-  if (!value || typeof value !== "object") return null;
+  if (!value || typeof value !== "object") {
+    if (process.env.NODE_ENV === "development") console.debug("[cart-storage] Ignored a non-object cart entry.", value);
+    return null;
+  }
   const item = value as Record<string, unknown>;
   const product = item.product as Record<string, unknown> | undefined;
   if (
@@ -19,17 +22,26 @@ function parseItem(value: unknown): CartItem | null {
     !validText(product.name) ||
     !validText(product.slug) ||
     !validPrice(product.price)
-  )
+  ) {
+    if (process.env.NODE_ENV === "development") console.debug("[cart-storage] Ignored an invalid cart snapshot.", { item, product });
     return null;
-  if (!Number.isFinite(item.quantity) || (item.quantity as number) < 1)
+  }
+  if (!Number.isFinite(item.quantity) || (item.quantity as number) < 1) {
+    if (process.env.NODE_ENV === "development") console.debug("[cart-storage] Ignored an entry with invalid quantity.", item);
     return null;
-  if (item.variantSku !== undefined && !validText(item.variantSku)) return null;
+  }
+  if (item.variantSku !== undefined && !validText(item.variantSku)) {
+    if (process.env.NODE_ENV === "development") console.debug("[cart-storage] Ignored an entry with invalid variant SKU.", item);
+    return null;
+  }
   const selected = item.selectedVariant as Record<string, unknown> | undefined;
   if (
     item.variantSku &&
     (!selected || selected.sku !== item.variantSku)
-  )
+  ) {
+    if (process.env.NODE_ENV === "development") console.debug("[cart-storage] Ignored an entry whose selected variant does not match its SKU.", item);
     return null;
+  }
   return {
     productId: item.productId,
     variantSku: item.variantSku as string | undefined,
@@ -83,7 +95,8 @@ export function readCartStorage(): CartItem[] {
       else merged.set(key, item);
     }
     return [...merged.values()];
-  } catch {
+  } catch (error) {
+    if (process.env.NODE_ENV === "development") console.debug("[cart-storage] Failed to read cart localStorage.", error);
     return [];
   }
 }
@@ -94,7 +107,7 @@ export function writeCartStorage(items: CartItem[]) {
       CART_STORAGE_KEY,
       JSON.stringify({ version: CART_STORAGE_VERSION, items }),
     );
-  } catch {
-    /* Storage may be unavailable or full. */
+  } catch (error) {
+    if (process.env.NODE_ENV === "development") console.debug("[cart-storage] Failed to write cart localStorage.", error);
   }
 }

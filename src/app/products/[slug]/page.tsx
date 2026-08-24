@@ -6,7 +6,6 @@ import {
   Description,
   Customization,
   DeliveryInfo,
-  Personalization,
   ProductHero,
   RelatedProducts,
   RelatedProductsSkeleton,
@@ -74,7 +73,6 @@ export default async function ProductPage({ params }: ProductPageProps) {
           customization={product.customization}
           attributes={product.attributes}
         />
-        <Personalization />
         <Suspense fallback={<RelatedProductsSkeleton />}>
           <RelatedProducts productMongoId={product._id} />
         </Suspense>

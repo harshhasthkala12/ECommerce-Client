@@ -7,6 +7,7 @@ import { ProductInfo } from "../ProductInfo/ProductInfo";
 import { ProductGallery } from "./ProductGallery";
 
 export function ProductHero({ product }: { product: Product }) {
+  const productId = product.productId || product._id;
   const firstVariant = product.variants.find((item) => item.isActive);
   const [variant, setVariant] = useState<ProductVariant | undefined>(firstVariant);
   const [galleryImage, setGalleryImage] = useState(firstVariant?.imageUrl);
@@ -14,7 +15,7 @@ export function ProductHero({ product }: { product: Product }) {
   const [restored, setRestored] = useState(false);
 
   useEffect(() => {
-    const stored = readProductCustomization(product.productId);
+    const stored = readProductCustomization(productId);
     const restoredVariant = product.variants.find((item) => item.isActive && item.sku === stored.selectedVariantSku) ?? firstVariant;
     // Restoring an external browser store necessarily updates client state after hydration.
     // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -22,9 +23,9 @@ export function ProductHero({ product }: { product: Product }) {
     if (restoredVariant?.imageUrl) setGalleryImage(restoredVariant.imageUrl);
     setCustomization({ ...stored, selectedVariantSku: restoredVariant?.sku ?? "" });
     setRestored(true);
-  }, [product, firstVariant]);
+  }, [product, productId, firstVariant]);
 
-  useEffect(() => { if (restored) writeProductCustomization(product.productId, customization); }, [customization, product.productId, restored]);
+  useEffect(() => { if (restored) writeProductCustomization(productId, customization); }, [customization, productId, restored]);
 
   const selectVariant = (next: ProductVariant) => {
     setVariant(next);

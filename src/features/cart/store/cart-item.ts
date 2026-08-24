@@ -1,4 +1,5 @@
 import type { CartItem, Product, ProductVariant } from "@/types";
+import { sortProductImages } from "@/types/product";
 import type { StoredProductCustomization } from "@/features/products";
 
 export function getDefaultCartVariant(product: Product) {
@@ -12,28 +13,38 @@ export function createCartItem(
 ): CartItem | null {
   const needsVariant = product.variants.length > 0;
   const price = selectedVariant?.price ?? product.pricing;
+  const productId = product.productId || product._id;
 
-  if (
-    !product.isAvailable ||
-    (needsVariant && !selectedVariant?.isActive) ||
-    !product.productId ||
-    !product.name ||
-    !product.slug ||
-    !Number.isFinite(price) ||
-    price < 0
-  ) {
+  if (!product._id) {
+    if (process.env.NODE_ENV === "development")
+      console.debug("[cart] Rejected product: canonical _id is missing.", product);
+    return null;
+  }
+  if (!product.isAvailable) {
+    if (process.env.NODE_ENV === "development")
+      console.debug("[cart] Rejected product: isAvailable is false.", { productId });
+    return null;
+  }
+  if (needsVariant && !selectedVariant) {
+    if (process.env.NODE_ENV === "development")
+      console.debug("[cart] Rejected product: variants exist but none is selected.", { productId });
+    return null;
+  }
+  if (needsVariant && !selectedVariant?.isActive) {
+    if (process.env.NODE_ENV === "development")
+      console.debug("[cart] Rejected product: selected variant is inactive.", { productId, variantSku: selectedVariant?.sku });
     return null;
   }
 
   return {
-    productId: product.productId,
+    productId,
     variantSku: selectedVariant?.sku,
     quantity: 1,
     product: {
       name: product.name,
       slug: product.slug,
-      image: selectedVariant?.imageUrl ?? product.images[0]?.url,
-      price: product.pricing,
+      image: selectedVariant?.imageUrl ?? sortProductImages(product.images)[0]?.url,
+      price,
     },
     selectedVariant: selectedVariant
       ? {

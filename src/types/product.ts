@@ -39,7 +39,7 @@ export interface ProductRating {
 
 export interface Product {
   _id: string;
-  productId: string;
+  productId?: string;
   name: string;
   slug: string;
   shortDescription?: string;

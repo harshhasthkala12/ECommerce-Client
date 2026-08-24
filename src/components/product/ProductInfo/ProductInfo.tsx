@@ -35,6 +35,7 @@ export function ProductInfo({
 
   const price = selectedVariant?.price ?? product.pricing;
   const needsVariant = product.variants.length > 0;
+  const productId = product.productId || product._id;
 
   const canBuy =
     product.isAvailable &&
@@ -48,13 +49,24 @@ export function ProductInfo({
 
   const add = () => {
     if (needsVariant && !selectedVariant) {
+      if (process.env.NODE_ENV === "development")
+        console.debug("[cart] Add to Bag stopped: product has variants but no variant is selected.", { productId });
       toast.error("Please choose an option before adding to your bag.");
       return;
     }
 
     const cartItem = createCartItem(product, selectedVariant, customization);
 
-    if (!canBuy || !cartItem) {
+    if (!canBuy) {
+      if (process.env.NODE_ENV === "development")
+        console.debug("[cart] Add to Bag stopped: product or selected variant is unavailable.", { productId, isAvailable: product.isAvailable, selectedVariant });
+      toast.error("This product cannot be added right now.");
+      return;
+    }
+
+    if (!cartItem) {
+      if (process.env.NODE_ENV === "development")
+        console.debug("[cart] Add to Bag stopped: cart-item validation rejected the product.", { productId, product, selectedVariant });
       toast.error("This product cannot be added right now.");
       return;
     }
@@ -117,7 +129,7 @@ export function ProductInfo({
       </div>
       {selectedVariant?.sku ? <p className="text-muted-foreground mt-3 text-xs">SKU: {selectedVariant.sku}</p> : null}
       <CustomizationInputs enabled={product.customization} value={customization} onChange={onCustomizationChange} onReset={() => {
-        clearProductCustomization(product.productId);
+        clearProductCustomization(productId);
         onCustomizationChange({ ...emptyProductCustomization, selectedVariantSku: selectedVariant?.sku ?? "" });
       }} />
       <div className="mt-8 hidden gap-3 sm:flex lg:flex">
