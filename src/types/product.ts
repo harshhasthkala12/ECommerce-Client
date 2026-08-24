@@ -5,12 +5,11 @@ export interface ProductImage {
 }
 
 export interface ProductVariant {
-  id: string;
+  _id?: string;
   sku: string;
-  name: string;
+  name?: string;
   attributes: Record<string, string>;
-  price?: number;
-  compareAtPrice?: number;
+  price: number;
   imageUrl?: string;
   isActive: boolean;
 }
@@ -20,16 +19,16 @@ export interface ProductAttribute {
   values: string[];
 }
 
-export interface ProductSpecification {
-  name: string;
-  value: string;
-  group?: string;
+export interface ProductCustomization {
+  text: boolean;
+  images: boolean;
+  spotifyLink: boolean;
 }
 
 export interface ProductSeo {
   title?: string;
   description?: string;
-  keywords: string[];
+  keywords?: string[];
   canonicalUrl?: string;
 }
 
@@ -38,8 +37,9 @@ export interface ProductRating {
   distribution: Record<string, number>;
 }
 
-export interface FrontendProduct {
-  id: string;
+export interface Product {
+  _id: string;
+  productId: string;
   name: string;
   slug: string;
   shortDescription?: string;
@@ -48,7 +48,7 @@ export interface FrontendProduct {
   images: ProductImage[];
   variants: ProductVariant[];
   attributes: ProductAttribute[];
-  specifications: ProductSpecification[];
+  customization: ProductCustomization;
   pricing: number;
   seo: ProductSeo;
   tags: string[];
@@ -60,12 +60,6 @@ export interface FrontendProduct {
   updatedAt: string;
 }
 
-export interface BackendProduct extends Omit<
-  FrontendProduct,
-  "id" | "variants"
-> {
-  _id: unknown;
-  variants: Array<Omit<ProductVariant, "id"> & { _id?: unknown }>;
+export function sortProductImages(images: ProductImage[]): ProductImage[] {
+  return [...images].sort((left, right) => left.position - right.position);
 }
-
-export type Product = FrontendProduct;

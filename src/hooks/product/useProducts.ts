@@ -4,10 +4,7 @@ import { useQuery, type UseQueryOptions } from "@tanstack/react-query";
 
 import { productService, type ProductListParams } from "@/services/product";
 import { products } from "@/lib/queryKeys";
-import type { ApiResponse } from "@/services/api";
-import type { PaginationMeta, Product } from "@/types";
-
-type ProductsResponse = ApiResponse<Product[], PaginationMeta>;
+type ProductsResponse = Awaited<ReturnType<typeof productService.getProducts>>;
 type ProductsQueryOptions = Omit<
   UseQueryOptions<ProductsResponse>,
   "queryKey" | "queryFn"

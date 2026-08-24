@@ -13,7 +13,6 @@ export function CartLineItem({ item, compact = false, onNavigate }: { item: Cart
   const dispatch = useAppDispatch();
   const key = getCartItemKey(item);
   const price = item.selectedVariant?.price ?? item.product.price;
-  const compare = item.selectedVariant?.compareAtPrice ?? item.product.compareAtPrice;
   const image = item.selectedVariant?.imageUrl ?? item.product.image ?? "/images/utils/no-image.jpg";
 
   return (
@@ -43,7 +42,6 @@ export function CartLineItem({ item, compact = false, onNavigate }: { item: Cart
           </div>
           <div className="text-right">
             <p className="font-semibold tabular-nums">{currency.format(price * item.quantity)}</p>
-            {compare && compare > price ? <del className="text-muted-foreground text-xs">{currency.format(compare * item.quantity)}</del> : null}
           </div>
         </div>
       </div>

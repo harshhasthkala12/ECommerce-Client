@@ -1,13 +1,11 @@
-export interface PaginationMeta {
+export interface Pagination {
   page: number;
   limit: number;
-  totalItems: number;
+  total: number;
   totalPages: number;
-  hasNextPage: boolean;
-  hasPreviousPage: boolean;
 }
 
 export interface PaginatedResponse<T> {
-  items: T[];
-  meta: PaginationMeta;
+  products: T[];
+  pagination: Pagination;
 }

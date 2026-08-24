@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import type { ProductImage } from "@/types";
 
 export function ProductGallery({
@@ -13,21 +13,19 @@ export function ProductGallery({
   name: string;
   variantImage?: string;
 }) {
-  const gallery = images.length
-    ? images
+  const gallery = useMemo(() => images.length || variantImage
+    ? [
+        ...(variantImage && !images.some((image) => image.url === variantImage) ? [{ url: variantImage, altText: `${name} selected option`, position: -1 }] : []),
+        ...images,
+      ].sort((a, b) => a.position - b.position)
     : [
         {
           url: "/images/utils/no-image.jpg",
           altText: `${name} placeholder`,
           position: 0,
         },
-      ];
-  const [active, setActive] = useState(() => {
-    const variantIndex = variantImage
-      ? gallery.findIndex((image) => image.url === variantImage)
-      : -1;
-    return variantIndex >= 0 ? variantIndex : 0;
-  });
+      ], [images, name, variantImage]);
+  const [active, setActive] = useState(0);
   const touchStart = useRef<number | null>(null);
 
   const select = (index: number) =>

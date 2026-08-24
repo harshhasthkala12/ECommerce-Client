@@ -4,11 +4,18 @@ import type { RootState } from "@/store";
 
 export type AuthStatus = "idle" | "authenticated" | "unauthenticated";
 
-export interface AuthState {
-  status: AuthStatus;
+export interface AuthUser {
+  uid: string;
+  fullName: string;
+  phoneNumber: string;
 }
 
-const initialState: AuthState = { status: "idle" };
+export interface AuthState {
+  status: AuthStatus;
+  user: AuthUser | null;
+}
+
+const initialState: AuthState = { status: "idle", user: null };
 
 const authSlice = createSlice({
   name: "auth",
@@ -16,6 +23,11 @@ const authSlice = createSlice({
   reducers: {
     setAuthStatus(state, action: PayloadAction<AuthStatus>) {
       state.status = action.payload;
+      if (action.payload !== "authenticated") state.user = null;
+    },
+    setAuthenticatedUser(state, action: PayloadAction<AuthUser>) {
+      state.status = "authenticated";
+      state.user = action.payload;
     },
     resetAuth() {
       return initialState;
@@ -23,8 +35,10 @@ const authSlice = createSlice({
   },
 });
 
-export const { resetAuth, setAuthStatus } = authSlice.actions;
+export const { resetAuth, setAuthenticatedUser, setAuthStatus } =
+  authSlice.actions;
 export const authReducer = authSlice.reducer;
 
 export const selectAuthState = (state: RootState) => state.auth;
 export const selectAuthStatus = (state: RootState) => state.auth.status;
+export const selectAuthUser = (state: RootState) => state.auth.user;

@@ -11,13 +11,7 @@ export const selectCartItemCount = createSelector(selectCartItems, (items) =>
 export const selectCartSubtotal = createSelector(selectCartItems, (items) =>
   items.reduce((total, item) => total + (item.selectedVariant?.price ?? item.product.price) * item.quantity, 0),
 );
-export const selectCartSavings = createSelector(selectCartItems, (items) =>
-  items.reduce((total, item) => {
-    const price = item.selectedVariant?.price ?? item.product.price;
-    const compare = item.selectedVariant?.compareAtPrice ?? item.product.compareAtPrice;
-    return total + (compare && compare > price ? (compare - price) * item.quantity : 0);
-  }, 0),
-);
+export const selectCartSavings = () => 0;
 export const selectCartIsEmpty = createSelector(selectCartItems, (items) => items.length === 0);
 export const selectCartItemById = (key: string) => (state: RootState) =>
   state.cart.items.find((item) => getCartItemKey(item) === key);

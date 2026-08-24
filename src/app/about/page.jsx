@@ -56,10 +56,3 @@ const AboutUs = () => {
 };
 
 export default AboutUs;
-
-// Add this to your global CSS or in a style tag in your component
-const styles = `
-  .shadow-text {
-    text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
-  }
-`;

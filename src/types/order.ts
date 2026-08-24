@@ -32,7 +32,9 @@ export interface OrderCustomer {
 export interface OrderItemRequest {
   productId: string;
   variantId?: string;
+  variantSku?: string;
   quantity: number;
+  customization?: { message: string; spotifyLink: string; image: string | null };
 }
 export interface OrderCreateRequest {
   customer: OrderCustomer;

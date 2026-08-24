@@ -4,12 +4,12 @@ import { Suspense } from "react";
 import { ApiError } from "@/services/api/errors";
 import {
   Description,
+  Customization,
   DeliveryInfo,
   Personalization,
   ProductHero,
   RelatedProducts,
   RelatedProductsSkeleton,
-  Specifications,
   TrustBadges,
 } from "@/components/product";
 import { getProduct } from "./product-data";
@@ -21,7 +21,7 @@ async function loadProduct(slug: string) {
     const product = await getProduct(slug);
     return product;
   } catch (error) {
-    if (error instanceof ApiError && error.status === 404) notFound();
+    if (error instanceof ApiError && error.code === "PRODUCT_NOT_FOUND") notFound();
     throw error;
   }
 }
@@ -32,17 +32,18 @@ export async function generateMetadata({
   const { slug } = await params;
   try {
     const product = await loadProduct(slug);
+    const primaryImage = [...product.images].sort((a, b) => a.position - b.position)[0];
     return {
       title: product.seo.title || product.name,
       description: product.seo.description || product.shortDescription,
-      keywords: product.seo.keywords,
+      keywords: product.seo.keywords?.length ? product.seo.keywords : product.tags,
       alternates: product.seo.canonicalUrl
         ? { canonical: product.seo.canonicalUrl }
         : undefined,
       openGraph: {
         title: product.seo.title || product.name,
         description: product.seo.description || product.shortDescription,
-        images: product.images[0]?.url ? [product.images[0].url] : [],
+        images: primaryImage?.url ? [primaryImage.url] : [],
       },
     };
   } catch {
@@ -53,7 +54,10 @@ export async function generateMetadata({
 export default async function ProductPage({ params }: ProductPageProps) {
   const { slug } = await params;
   const product = await loadProduct(slug);
-  if (!product?.id) notFound();
+
+  if (!product?._id) {
+    notFound();
+  }
 
   return (
     <article className="pb-24 sm:pb-0">
@@ -66,13 +70,13 @@ export default async function ProductPage({ params }: ProductPageProps) {
           <DeliveryInfo />
         </div>
         <Description description={product.longDescription} />
-        <Specifications
-          specifications={product.specifications}
+        <Customization
+          customization={product.customization}
           attributes={product.attributes}
         />
         <Personalization />
         <Suspense fallback={<RelatedProductsSkeleton />}>
-          <RelatedProducts productId={product.id} />
+          <RelatedProducts productMongoId={product._id} />
         </Suspense>
       </div>
     </article>

@@ -6,6 +6,7 @@ import dynamic from "next/dynamic";
 
 import { StoreProvider } from "@/store";
 import { CartDrawer } from "@/features/cart/components/CartDrawer";
+import { AuthProvider } from "@/features/auth";
 
 import { QueryProvider } from "./QueryProvider";
 
@@ -21,12 +22,14 @@ interface AppProvidersProps {
 export function AppProviders({ children }: AppProvidersProps) {
   return (
     <StoreProvider>
-      <QueryProvider>
-        {children}
-        <CartDrawer />
-        <CheckoutModal />
-        <Toaster position="top-right" />
-      </QueryProvider>
+      <AuthProvider>
+        <QueryProvider>
+          {children}
+          <CartDrawer />
+          <CheckoutModal />
+          <Toaster position="top-right" />
+        </QueryProvider>
+      </AuthProvider>
     </StoreProvider>
   );
 }

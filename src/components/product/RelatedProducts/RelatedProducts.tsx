@@ -2,18 +2,24 @@ import { ProductCard } from "@/components/home/ProductShelf/ProductCard";
 import { productService } from "@/services/product";
 import type { Product } from "@/types";
 
-export async function RelatedProducts({ productId }: { productId: string }) {
+export async function RelatedProducts({
+  productMongoId,
+}: {
+  productMongoId: string;
+}) {
   let products: Product[] = [];
+
   try {
-    const response = await productService.getRelatedProducts(
-      productId,
-      { limit: 4 },
-    );
-    products = response.data ?? [];
+    const response = await productService.getRelatedProducts(productMongoId, {
+      limit: 4,
+    });
+
+    products = response.data.data ?? [];
   } catch {
     return null;
   }
-  if (!products.length) return null;
+
+  if (products.length === 0) return null;
   return (
     <section aria-labelledby="related-title" className="py-16 sm:py-24">
       <div className="flex items-end justify-between gap-4">
@@ -32,7 +38,7 @@ export async function RelatedProducts({ productId }: { productId: string }) {
       <div className="mt-9 flex snap-x snap-mandatory gap-4 overflow-x-auto pb-4 sm:grid sm:grid-cols-2 sm:overflow-visible lg:grid-cols-4 lg:gap-6">
         {products.map((product) => (
           <div
-            key={product.id}
+            key={product._id}
             className="w-[78vw] max-w-72 shrink-0 snap-start sm:w-auto sm:max-w-none"
           >
             <ProductCard product={product} />

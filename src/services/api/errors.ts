@@ -35,11 +35,16 @@ export class ApiError extends Error {
 }
 
 function getErrorMessage(error: AxiosError<ApiErrorPayload>): string {
+  const nestedError = error.response?.data?.error;
+  if (nestedError && typeof nestedError === "object") {
+    const message = (nestedError as { message?: unknown }).message;
+    if (typeof message === "string") return message;
+  }
   const message = error.response?.data?.message;
 
   if (Array.isArray(message)) return message.join(", ");
   if (message) return message;
-  if (error.response?.data?.error) return error.response.data.error;
+  if (typeof error.response?.data?.error === "string") return error.response.data.error;
 
   return error.message || FALLBACK_ERROR_MESSAGE;
 }
@@ -58,10 +63,14 @@ export function parseApiError(error: unknown): ApiError {
   return new ApiError({
     message: getErrorMessage(error),
     status: error.response?.status,
-    code:
-      typeof error.response?.data?.errorCode === "string"
-        ? error.response.data.errorCode
-        : error.code,
+    code: (() => {
+      const payload = error.response?.data;
+      if (payload?.error && typeof payload.error === "object") {
+        const code = (payload.error as { code?: unknown }).code;
+        if (typeof code === "string") return code;
+      }
+      return typeof payload?.code === "string" ? payload.code : error.code;
+    })(),
     details: error.response?.data,
     isCanceled: axios.isCancel(error) || error.code === "ERR_CANCELED",
     cause: error,

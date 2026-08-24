@@ -189,9 +189,7 @@ export function CheckoutModal() {
         setSubmitError("Your cart is empty. Add an item before checking out.");
       return;
     }
-    const invalidVariant = items.find(
-      (item) => item.variantSku && !item.selectedVariant?.id,
-    );
+    const invalidVariant = items.find((item) => item.variantSku && !item.selectedVariant?.sku);
     if (invalidVariant) {
       setSubmitError(
         `Please remove and re-add “${invalidVariant.product.name}” so its selected option can be verified.`,
@@ -209,10 +207,9 @@ export function CheckoutModal() {
       ...(!values.billingSame ? { billing: cleanAddress(values.billing) } : {}),
       items: items.map((item) => ({
         productId: item.productId,
-        ...(item.selectedVariant?.id
-          ? { variantId: item.selectedVariant.id }
-          : {}),
+        ...(item.variantSku ? { variantSku: item.variantSku } : {}),
         quantity: item.quantity,
+        customization: item.customization,
       })),
       paymentMethod: values.paymentMethod as PaymentMethod,
     };

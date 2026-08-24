@@ -8,27 +8,20 @@ import { env } from "@/config";
 
 import { parseApiError } from "./errors";
 
-const ACCESS_TOKEN_STORAGE_KEY = "access_token";
-
-function getAccessToken(): string | null {
-  if (typeof window === "undefined") return null;
-
-  try {
-    return window.localStorage.getItem(ACCESS_TOKEN_STORAGE_KEY);
-  } catch {
-    return null;
-  }
-}
-
 /** Placeholder for clearing auth state once authentication is implemented. */
 function handleUnauthorized(): void {
   // Intentionally empty: connect the future auth logout action here.
 }
 
-function attachAccessToken(
+async function attachAccessToken(
   config: InternalAxiosRequestConfig,
-): InternalAxiosRequestConfig {
-  const token = getAccessToken();
+): Promise<InternalAxiosRequestConfig> {
+  const token =
+    typeof window === "undefined"
+      ? null
+      : await import("@/lib/firebase/auth").then(({ getFirebaseIdToken }) =>
+          getFirebaseIdToken(),
+        );
 
   if (token) {
     config.headers = AxiosHeaders.from(config.headers);

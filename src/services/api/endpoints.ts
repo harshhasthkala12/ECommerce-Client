@@ -20,4 +20,5 @@ export const ENDPOINTS = {
     `/categories/${encodePathSegment(slug)}/products` as const,
 
   ORDERS: "/orders",
+  CUSTOMERS_ME: "/customers/me",
 } as const;

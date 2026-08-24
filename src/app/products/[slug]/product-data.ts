@@ -3,5 +3,5 @@ import { productService } from "@/services/product";
 
 export const getProduct = cache(async (slug: string) => {
   const response = await productService.getProductBySlug(slug);
-  return response.data;
+  return response.data.data;
 });

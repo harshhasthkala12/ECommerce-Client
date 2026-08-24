@@ -22,7 +22,7 @@ export function CategoryCard({
           {image?.url ? (
             <Image
               src={image.url}
-              alt={image.altText ?? category.name}
+              alt={category.name}
               fill
               priority={priority}
               sizes="(max-width: 639px) 100vw, (max-width: 1023px) 50vw, 33vw"
@@ -39,18 +39,26 @@ export function CategoryCard({
               <div className="border-primary/20 h-px w-16 border-t" />
             </div>
           )}
-          <span className="bg-surface text-foreground shadow-soft center absolute top-4 right-4 size-11 rounded-full transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:translate-x-0.5">
+          <span className="bg-surface text-foreground shadow-soft center absolute top-4 right-4 size-11 rounded-full transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5">
             <ArrowUpRight aria-hidden className="size-4" />
           </span>
         </div>
         <div className="pt-5">
           <h2 className="font-display text-2xl sm:text-3xl">{category.name}</h2>
+          {Number.isFinite(category.productCount) ? (
+            <p className="text-muted-foreground mt-2 text-sm">
+              {category.productCount}{" "}
+              {category.productCount === 1 ? "Product" : "Products"}
+            </p>
+          ) : null}
           {category.description ? (
             <p className="text-muted-foreground mt-2 line-clamp-2 text-sm leading-6">
               {category.description}
             </p>
           ) : (
-            <p className="text-muted-foreground mt-2 text-sm">Explore the collection</p>
+            <p className="text-muted-foreground mt-2 text-sm">
+              Explore the collection
+            </p>
           )}
         </div>
       </Link>
@@ -73,7 +81,7 @@ export function CategoryCard({
                   <Link
                     key={subcategory.id}
                     href={`/categories/${subcategory.slug}`}
-                    className="text-muted-foreground hover:text-foreground inline-flex min-h-11 items-center px-2 text-xs underline decoration-border underline-offset-4"
+                    className="text-muted-foreground hover:text-foreground decoration-border inline-flex min-h-11 items-center px-2 text-xs underline underline-offset-4"
                   >
                     {subcategory.name}
                   </Link>

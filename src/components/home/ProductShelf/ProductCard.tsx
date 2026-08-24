@@ -19,11 +19,11 @@ export function ProductCard({
   label?: string;
   priority?: boolean;
 }) {
-  const image = product.images?.[0];
-  const hoverImage = product.images?.[1];
+  const images = [...product.images].sort((a, b) => a.position - b.position);
+  const image = images[0];
+  const hoverImage = images[1];
   const activeVariant = getDefaultCartVariant(product);
   const price = activeVariant?.price ?? product.pricing;
-  const compareAtPrice = activeVariant?.compareAtPrice;
   return (
     <article className="group min-w-0">
       <div className="bg-muted relative aspect-[4/5] overflow-hidden rounded-xl">
@@ -87,11 +87,6 @@ export function ProductCard({
         <div className="flex items-center justify-between gap-2">
           <p className="text-small text-foreground flex min-w-0 flex-wrap items-center gap-2 font-semibold">
             <span>{currency.format(price)}</span>
-            {compareAtPrice && compareAtPrice > price ? (
-              <del className="text-muted-foreground font-normal">
-                {currency.format(compareAtPrice)}
-              </del>
-            ) : null}
           </p>
         </div>
         {product.ratings.average > 0 ? (

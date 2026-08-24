@@ -68,7 +68,7 @@ export const navigationItems: readonly NavigationItem[] = [
 ];
 
 export const accountNavigationItems: readonly NavigationChild[] = [
-  { label: "My account", href: "/account" },
+  { label: "My account", href: "/profile" },
   { label: "Orders", href: "/account/orders" },
   { label: "Wishlist", href: "/wishlist" },
 ];
@@ -80,7 +80,7 @@ export const footerNavigation = [
       { label: "New arrivals", href: "/collections/new-arrivals" },
       { label: "Bestsellers", href: "/collections/bestsellers" },
       { label: "Gift hampers", href: "/collections/gift-hampers" },
-      { label: "All products", href: "/collections/all" },
+      { label: "All products", href: "/products" },
     ],
   },
   {
@@ -89,7 +89,6 @@ export const footerNavigation = [
       { label: "Contact", href: "/contact" },
       { label: "Track order", href: "/track-order" },
       { label: "FAQ", href: "/faq" },
-      { label: "Shipping policy", href: "/policies/shipping" },
     ],
   },
   {
@@ -97,8 +96,7 @@ export const footerNavigation = [
     links: [
       { label: "Our story", href: "/about" },
       { label: "Journal", href: "/blog" },
-      { label: "Privacy policy", href: "/policies/privacy" },
-      { label: "Terms & conditions", href: "/policies/terms" },
+      { label: "Terms & Conditions", href: "/policies/terms" },
     ],
   },
 ] as const;

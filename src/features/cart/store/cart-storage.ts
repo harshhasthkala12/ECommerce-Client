@@ -27,7 +27,7 @@ function parseItem(value: unknown): CartItem | null {
   const selected = item.selectedVariant as Record<string, unknown> | undefined;
   if (
     item.variantSku &&
-    (!selected || selected.sku !== item.variantSku || !validText(selected.name))
+    (!selected || selected.sku !== item.variantSku)
   )
     return null;
   return {
@@ -39,14 +39,10 @@ function parseItem(value: unknown): CartItem | null {
       slug: product.slug,
       image: validText(product.image) ? product.image : undefined,
       price: product.price,
-      compareAtPrice: validPrice(product.compareAtPrice)
-        ? product.compareAtPrice
-        : undefined,
     },
     selectedVariant:
       item.variantSku && selected
         ? {
-            id: validText(selected.id) ? selected.id : "",
             sku: selected.sku as string,
             name: selected.name as string,
             attributes:
@@ -56,14 +52,13 @@ function parseItem(value: unknown): CartItem | null {
                 ? (selected.attributes as Record<string, string>)
                 : {},
             price: validPrice(selected.price) ? selected.price : undefined,
-            compareAtPrice: validPrice(selected.compareAtPrice)
-              ? selected.compareAtPrice
-              : undefined,
-            imageUrl: validText(selected.imageUrl)
-              ? selected.imageUrl
-              : undefined,
+            imageUrl: validText(selected.imageUrl) ? selected.imageUrl : undefined,
           }
         : undefined,
+    customization: (() => {
+      const custom = item.customization as Record<string, unknown> | undefined;
+      return { message: typeof custom?.message === "string" ? custom.message : "", spotifyLink: typeof custom?.spotifyLink === "string" ? custom.spotifyLink : "", image: typeof custom?.image === "string" ? custom.image : null };
+    })(),
   };
 }
 

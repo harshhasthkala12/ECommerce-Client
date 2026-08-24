@@ -1,4 +1,5 @@
 import type { CartItem, Product, ProductVariant } from "@/types";
+import type { StoredProductCustomization } from "@/features/products";
 
 export function getDefaultCartVariant(product: Product) {
   return product.variants.find((variant) => variant.isActive);
@@ -7,6 +8,7 @@ export function getDefaultCartVariant(product: Product) {
 export function createCartItem(
   product: Product,
   selectedVariant?: ProductVariant,
+  customization?: StoredProductCustomization,
 ): CartItem | null {
   const needsVariant = product.variants.length > 0;
   const price = selectedVariant?.price ?? product.pricing;
@@ -14,7 +16,7 @@ export function createCartItem(
   if (
     !product.isAvailable ||
     (needsVariant && !selectedVariant?.isActive) ||
-    !product.id ||
+    !product.productId ||
     !product.name ||
     !product.slug ||
     !Number.isFinite(price) ||
@@ -24,7 +26,7 @@ export function createCartItem(
   }
 
   return {
-    productId: product.id,
+    productId: product.productId,
     variantSku: selectedVariant?.sku,
     quantity: 1,
     product: {
@@ -35,14 +37,13 @@ export function createCartItem(
     },
     selectedVariant: selectedVariant
       ? {
-          id: selectedVariant.id,
           sku: selectedVariant.sku,
           name: selectedVariant.name,
           attributes: selectedVariant.attributes,
           price: selectedVariant.price,
-          compareAtPrice: selectedVariant.compareAtPrice,
           imageUrl: selectedVariant.imageUrl,
         }
       : undefined,
+    customization: { message: customization?.message ?? "", spotifyLink: customization?.spotifyLink ?? "", image: customization?.uploadedImage ?? null },
   };
 }

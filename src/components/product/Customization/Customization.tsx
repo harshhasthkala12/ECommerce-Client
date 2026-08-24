@@ -1,20 +1,31 @@
-import type { ProductAttribute, ProductSpecification } from "@/types";
+import type { ProductAttribute, ProductCustomization } from "@/types";
 
-export function Specifications({
-  specifications,
+const capabilityLabels: Array<[keyof ProductCustomization, string]> = [
+  ["text", "Personalized text"],
+  ["images", "Custom images"],
+  ["spotifyLink", "Spotify link"],
+];
+
+export function Customization({
+  customization,
   attributes,
 }: {
-  specifications: ProductSpecification[];
+  customization: ProductCustomization;
   attributes: ProductAttribute[];
 }) {
+  const capabilities = capabilityLabels.filter(([capability]) =>
+    customization[capability],
+  );
   const rows = [
-    ...specifications.map((item) => [item.name, item.value] as const),
     ...attributes.map((item) => [item.name, item.values.join(", ")] as const),
+    ...capabilities.map(([, label]) => [label, "Available"] as const),
   ];
+
   if (!rows.length) return null;
+
   return (
     <section
-      aria-labelledby="specifications-title"
+      aria-labelledby="customization-title"
       className="border-border border-y py-16 sm:py-20"
     >
       <div className="grid gap-10 lg:grid-cols-[1fr_2fr]">
@@ -22,8 +33,8 @@ export function Specifications({
           <p className="text-muted-foreground text-xs font-medium tracking-[0.16em] uppercase">
             Details
           </p>
-          <h2 id="specifications-title" className="font-display mt-3 text-3xl">
-            Specifications
+          <h2 id="customization-title" className="font-display mt-3 text-3xl">
+            Customization
           </h2>
         </div>
         <dl>

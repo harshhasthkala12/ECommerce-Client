@@ -3,16 +3,13 @@ export interface CartProductSnapshot {
   slug: string;
   image?: string;
   price: number;
-  compareAtPrice?: number;
 }
 
 export interface CartVariantSnapshot {
-  id: string;
   sku: string;
-  name: string;
+  name?: string;
   attributes: Record<string, string>;
   price?: number;
-  compareAtPrice?: number;
   imageUrl?: string;
 }
 
@@ -22,6 +19,7 @@ export interface CartItem {
   quantity: number;
   product: CartProductSnapshot;
   selectedVariant?: CartVariantSnapshot;
+  customization: { message: string; spotifyLink: string; image: string | null };
 }
 
 /** @deprecated Use CartItem. */

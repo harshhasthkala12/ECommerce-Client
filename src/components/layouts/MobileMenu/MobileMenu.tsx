@@ -160,10 +160,12 @@ export function MobileMenu({ open, onClose }: MobileMenuProps) {
             <ul>
               {accountNavigationItems.map((item, index) => {
                 const Icon = [UserRound, Package, Heart][index];
+                const href =
+                  index === 0 && !isAuthenticated ? "/auth" : item.href;
                 return (
                   <li key={item.href}>
                     <Link
-                      href={item.href}
+                      href={href}
                       onClick={onClose}
                       className="text-small hover:bg-muted flex min-h-12 items-center gap-3 rounded-lg px-3 font-medium"
                     >
@@ -182,7 +184,7 @@ export function MobileMenu({ open, onClose }: MobileMenuProps) {
         </nav>
         <div className="border-border border-t p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
           <Link
-            href={isAuthenticated ? "/account" : "/login"}
+            href={isAuthenticated ? "/profile" : "/auth"}
             onClick={onClose}
             className="button-base bg-foreground text-background hover:bg-foreground/90 w-full"
           >

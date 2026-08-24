@@ -33,7 +33,7 @@ export function ProductShelf({ kind }: Props) {
         </button>
       </div>
     );
-  const products = query.data?.data ?? [];
+  const products = query.data?.data.data.products ?? [];
   if (!products.length)
     return (
       <div className="border-border bg-muted text-small text-muted-foreground rounded-xl border px-6 py-12 text-center">
@@ -44,7 +44,7 @@ export function ProductShelf({ kind }: Props) {
     <div className="grid grid-cols-1 gap-x-4 gap-y-9 min-[390px]:grid-cols-2 md:grid-cols-3 md:gap-6 lg:grid-cols-4">
       {products.map((product) => (
         <ProductCard
-          key={product.id}
+          key={product._id}
           product={product}
           label={kind === "new" ? "New" : undefined}
         />

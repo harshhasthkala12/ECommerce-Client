@@ -1,13 +1,11 @@
 export interface CategoryImage {
   url: string;
-  altText?: string;
 }
 
 export interface CategorySeo {
   title?: string;
   description?: string;
   keywords: string[];
-  canonicalUrl?: string;
 }
 
 export interface Category {
@@ -20,13 +18,15 @@ export interface Category {
   parentId: string | null;
   ancestorIds: string[];
   level: number;
-  sortOrder: number;
+  productCount: number;
   createdAt: string;
   updatedAt: string;
 }
 
-export interface BackendCategory
-  extends Omit<Category, "id" | "parentId" | "ancestorIds"> {
+export interface BackendCategory extends Omit<
+  Category,
+  "id" | "parentId" | "ancestorIds"
+> {
   _id: unknown;
   parent: unknown | null;
   ancestors: unknown[];

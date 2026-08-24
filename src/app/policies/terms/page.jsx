@@ -79,7 +79,7 @@ const TermsAndConditions = () => {
 
           <p className="text-lg leading-relaxed text-gray-800">
             You have the right to access and correct your Personal Information
-            at any time by accessing "My Profile". Certain information may only
+            at any time by accessing &quot;My Profile&quot;. Certain information may only
             be changed by contacting support.
           </p>
         </div>
@@ -151,7 +151,7 @@ const TermsAndConditions = () => {
 
           <p className="text-lg leading-relaxed text-gray-800">
             You may opt out of receiving newsletters and promotional emails by
-            updating your preferences in "My Profile". However, service-related
+            updating your preferences in &quot;My Profile&quot;. However, service-related
             emails cannot be opted out.
           </p>
         </div>

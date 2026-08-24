@@ -77,7 +77,7 @@ export function CategoryCards({ variant }: Props) {
           >
             <Image
               src={category.image?.url ?? "/images/utils/no-image.jpg"}
-              alt={category.image?.altText ?? category.name}
+              alt={category.name}
               fill
               sizes={
                 featured
@@ -96,6 +96,12 @@ export function CategoryCards({ variant }: Props) {
                 ) : null}
                 {/* TODO: Add a category eyebrow field in the API if distinct eyebrow copy is required. */}
                 <h3 className="font-display text-h3">{category.name}</h3>
+                {Number.isFinite(category.productCount) ? (
+                  <p className="mt-2 text-sm opacity-80">
+                    {category.productCount}{" "}
+                    {category.productCount === 1 ? "Product" : "Products"}
+                  </p>
+                ) : null}
               </div>
               <ArrowUpRight
                 aria-hidden

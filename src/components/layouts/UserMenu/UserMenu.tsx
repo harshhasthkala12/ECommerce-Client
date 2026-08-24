@@ -8,7 +8,7 @@ export function UserMenu() {
   const isAuthenticated = useAuthStatus() === "authenticated";
   return (
     <Link
-      href={isAuthenticated ? "/account" : "/login"}
+      href={isAuthenticated ? "/profile" : "/auth"}
       aria-label={
         isAuthenticated ? "Open account menu" : "Log in to your account"
       }

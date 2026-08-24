@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { connection } from "next/server";
 import { CategoryCard } from "@/components/category";
 import { categoryService } from "@/services/category";
 
@@ -10,6 +11,7 @@ export const metadata: Metadata = {
 };
 
 export default async function CategoriesPage() {
+  await connection();
   const response = await categoryService.getCategoryTree();
   const categories = response.data;
 

@@ -8,20 +8,27 @@ import { addItem, createCartItem } from "@/features/cart";
 import { setActiveModal } from "@/features/ui";
 import { useAppDispatch } from "@/hooks/redux";
 import type { Product, ProductVariant } from "@/types";
+import type { StoredProductCustomization } from "@/features/products";
+import { clearProductCustomization, emptyProductCustomization } from "@/features/products";
 
 import { Availability } from "../Availability/Availability";
 import { Price } from "../Price/Price";
 import { StickyMobileCTA } from "../StickyMobileCTA/StickyMobileCTA";
 import { VariantSelector } from "../VariantSelector/VariantSelector";
+import { CustomizationInputs } from "../Customization/CustomizationInputs";
 
 export function ProductInfo({
   product,
   selectedVariant,
   onVariantChange,
+  customization,
+  onCustomizationChange,
 }: {
   product: Product;
   selectedVariant?: ProductVariant;
   onVariantChange: (variant: ProductVariant) => void;
+  customization: StoredProductCustomization;
+  onCustomizationChange: (value: StoredProductCustomization) => void;
 }) {
   const dispatch = useAppDispatch();
   const [added, setAdded] = useState(false);
@@ -45,7 +52,7 @@ export function ProductInfo({
       return;
     }
 
-    const cartItem = createCartItem(product, selectedVariant);
+    const cartItem = createCartItem(product, selectedVariant, customization);
 
     if (!canBuy || !cartItem) {
       toast.error("This product cannot be added right now.");
@@ -96,7 +103,7 @@ export function ProductInfo({
         </span>
       </div>
       <div className="border-border mt-7 border-y py-6">
-        <Price price={price} compareAtPrice={selectedVariant?.compareAtPrice} />
+        <Price price={price} />
         <div className="mt-3">
           <Availability available={canBuy} />
         </div>
@@ -104,10 +111,15 @@ export function ProductInfo({
       <div className="mt-7">
         <VariantSelector
           variants={product.variants}
-          selectedSku={selectedVariant?.sku}
+          selectedVariant={selectedVariant}
           onSelect={onVariantChange}
         />
       </div>
+      {selectedVariant?.sku ? <p className="text-muted-foreground mt-3 text-xs">SKU: {selectedVariant.sku}</p> : null}
+      <CustomizationInputs enabled={product.customization} value={customization} onChange={onCustomizationChange} onReset={() => {
+        clearProductCustomization(product.productId);
+        onCustomizationChange({ ...emptyProductCustomization, selectedVariantSku: selectedVariant?.sku ?? "" });
+      }} />
       <div className="mt-8 hidden gap-3 sm:flex lg:flex">
         <button
           type="button"
@@ -153,7 +165,6 @@ export function ProductInfo({
       <StickyMobileCTA
         name={product.name}
         price={price}
-        compareAtPrice={selectedVariant?.compareAtPrice}
         available={product.isAvailable}
         added={added}
         onAdd={add}

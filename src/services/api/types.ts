@@ -1,12 +1,16 @@
 export interface ApiResponse<TData, TMeta = unknown> {
+  success: true;
+  timestamp: string;
   data: TData;
   message?: string;
   meta?: TMeta;
 }
 
 export interface ApiErrorPayload {
+  success?: false;
   message?: string | string[];
-  error?: string;
+  error?: string | { code?: string; message?: string };
+  code?: string;
   statusCode?: number;
   [key: string]: unknown;
 }

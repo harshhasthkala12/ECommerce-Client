@@ -4,16 +4,13 @@ import {
   type ApiResponse,
   type RequestOptions,
 } from "@/services/api";
-import { normalizeProduct } from "@/services/product";
 import type {
   BackendCategory,
   BackendCategoryTreeNode,
-  BackendProduct,
   Category,
   CategoryTreeNode,
   Product,
   PaginatedResponse,
-  PaginationMeta,
 } from "@/types";
 
 function serializeIdentifier(value: unknown): string {
@@ -115,18 +112,12 @@ export const categoryService = {
     params: CategoryProductParams = {},
     options: RequestOptions = {},
   ) {
-    return apiClient
-      .get<ApiResponse<PaginatedResponse<BackendProduct>>>(
+    return apiClient.get<ApiResponse<PaginatedResponse<Product>>>(
         ENDPOINTS.CATEGORY_PRODUCTS(slug),
         {
         params,
         signal: options.signal,
         },
-      )
-      .then(({ data }): ApiResponse<Product[], PaginationMeta> => ({
-        ...data,
-        data: data.data.items.map(normalizeProduct),
-        meta: data.data.meta,
-      }));
+      );
   },
 };

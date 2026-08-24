@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ChevronLeft, ChevronRight } from "lucide-react";
 import { ProductCard } from "@/components/home/ProductShelf/ProductCard";
-import { ProductFilters, SortSelect, type CatalogFilterValues } from "@/components/product";
+import { CatalogPagination, ProductFilters, SortSelect, type CatalogFilterValues } from "@/components/product";
 import { categoryService } from "@/services/category";
 import { productService, type ProductListParams, type ProductSort } from "@/services/product";
 
@@ -43,28 +42,6 @@ function parseQuery(raw: RawSearchParams): { params: ProductListParams; filters:
   };
 }
 
-function pageHref(raw: RawSearchParams, page: number): string {
-  const params = new URLSearchParams();
-  Object.entries(raw).forEach(([key, value]) => {
-    const item = first(value);
-    if (item && key !== "page") params.set(key, item);
-  });
-  if (page > 1) params.set("page", String(page));
-  return params.size ? `/products?${params}` : "/products";
-}
-
-function Pagination({ raw, page, totalPages, hasPreviousPage, hasNextPage }: { raw: RawSearchParams; page: number; totalPages: number; hasPreviousPage: boolean; hasNextPage: boolean }) {
-  if (totalPages <= 1) return null;
-  const pages = Array.from({ length: totalPages }, (_, index) => index + 1).filter((item) => item === 1 || item === totalPages || Math.abs(item - page) <= 1);
-  return (
-    <nav className="mt-14 flex items-center justify-center gap-2" aria-label="Product pages">
-      <Link href={pageHref(raw, page - 1)} scroll={false} aria-disabled={!hasPreviousPage} className="center border-border touch-target rounded-full border aria-disabled:pointer-events-none aria-disabled:opacity-35"><ChevronLeft aria-hidden className="size-4" /><span className="sr-only">Previous page</span></Link>
-      {pages.map((item, index) => <span key={item} className="contents">{index > 0 && pages[index - 1] !== item - 1 ? <span aria-hidden className="px-1">…</span> : null}<Link href={pageHref(raw, item)} scroll={false} aria-current={item === page ? "page" : undefined} className="center border-border aria-current:bg-foreground aria-current:text-background touch-target rounded-full border text-sm">{item}</Link></span>)}
-      <Link href={pageHref(raw, page + 1)} scroll={false} aria-disabled={!hasNextPage} className="center border-border touch-target rounded-full border aria-disabled:pointer-events-none aria-disabled:opacity-35"><ChevronRight aria-hidden className="size-4" /><span className="sr-only">Next page</span></Link>
-    </nav>
-  );
-}
-
 export default async function ProductsPage({ searchParams }: { searchParams: Promise<RawSearchParams> }) {
   const raw = await searchParams;
   const { params, filters, sort } = parseQuery(raw);
@@ -72,9 +49,11 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
     productService.getProducts(params),
     categoryService.getCategories().catch(() => ({ data: [] })),
   ]);
-  const products = response.data;
-  const meta = response.meta;
-  const total = meta?.totalItems ?? products.length;
+  const payload = response.data.data;
+
+  const products = payload.products;
+  const pagination = payload.pagination;
+  const total = pagination.total;
 
   return (
     <main className="container-wrapper pb-24">
@@ -85,7 +64,7 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
         <p className="text-muted-foreground mt-5 max-w-2xl text-base leading-7 sm:text-lg">Discover thoughtful pieces, handcrafted details, and personal gifts designed to hold a little more meaning.</p>
       </header>
 
-      <div className="border-border flex items-center justify-between border-y py-4 lg:ml-[18.5rem]">
+      <div className="border-border flex items-center justify-between border-y py-4 lg:ml-74">
         <p className="text-muted-foreground text-sm" aria-live="polite"><span className="text-foreground font-semibold">{total}</span> {total === 1 ? "product" : "products"}</p>
         <div className="hidden lg:block"><SortSelect value={sort} /></div>
       </div>
@@ -95,7 +74,7 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
         <div className="hidden lg:block"><ProductFilters key={JSON.stringify(filters)} categories={categoriesResponse.data} initialValues={filters} /></div>
         <section aria-label="Products">
           {products.length ? (
-            <><div className="grid grid-cols-2 gap-x-3 gap-y-10 sm:gap-x-5 lg:grid-cols-3 xl:grid-cols-4 xl:gap-x-6">{products.map((product, index) => <ProductCard key={product.id} product={product} priority={index < 4} />)}</div>{meta ? <Pagination raw={raw} {...meta} /> : null}</>
+            <><div className="grid grid-cols-2 gap-x-3 gap-y-10 sm:gap-x-5 lg:grid-cols-3 xl:grid-cols-4 xl:gap-x-6">{products.map((product, index) => <ProductCard key={product._id} product={product} priority={index < 4} />)}</div><CatalogPagination basePath="/products" searchParams={raw} pagination={pagination} /></>
           ) : (
             <div className="border-border flex min-h-80 flex-col items-center justify-center rounded-2xl border px-6 text-center"><p className="font-display text-3xl">No products found</p><p className="text-muted-foreground mt-3 max-w-sm">Try adjusting your filters or search to discover something else.</p><Link href="/products" className="button-base bg-foreground text-background mt-7 rounded-full">Clear filters</Link></div>
           )}

@@ -29,6 +29,7 @@ const cartSlice = createSlice({
         existing.quantity = clampQuantity(existing.quantity + action.payload.quantity);
         existing.product = action.payload.product;
         existing.selectedVariant = action.payload.selectedVariant;
+        existing.customization = action.payload.customization;
       } else {
         state.items.push({ ...action.payload, quantity: clampQuantity(action.payload.quantity) });
       }
