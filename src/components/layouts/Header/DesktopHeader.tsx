@@ -32,16 +32,16 @@ export function DesktopHeader({ announcement }: HeaderProps) {
 
   return (
     <header
-      className={`border-border/80 sticky top-0 z-50 border-b transition-transform duration-300 "-translate-y-full" ${scrolled
-        ? "bg-surface/90 shadow-soft backdrop-blur-xl"
-        : "bg-surface"
-        }`}
+      className={`border-border/60 sticky top-0 z-50 border-b backdrop-blur-xl transition-[background-color,box-shadow,border-color] duration-300 ${
+        scrolled ? "bg-surface/90 shadow-soft" : "bg-surface/65 shadow-none"
+      }`}
     >
-      <AnnouncementBar {...announcement} />
+      <AnnouncementBar {...announcement} hidden={scrolled} />
 
       <div
-        className={`container-wrapper grid grid-cols-[auto_minmax(15rem,1fr)_auto] items-center gap-4 transition-[height] duration-300 ${scrolled ? "h-16" : "h-19"
-          }`}
+        className={`container-wrapper grid grid-cols-[auto_minmax(15rem,1fr)_auto] items-center gap-4 transition-[height] duration-300 ${
+          scrolled ? "h-16" : "h-19"
+        }`}
       >
         <div className="flex items-center">
           <BrandLogo />

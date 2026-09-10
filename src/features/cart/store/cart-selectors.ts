@@ -9,12 +9,27 @@ export const selectCartItemCount = createSelector(selectCartItems, (items) =>
   items.reduce((total, item) => total + item.quantity, 0),
 );
 export const selectCartSubtotal = createSelector(selectCartItems, (items) =>
-  items.reduce((total, item) => total + (item.selectedVariant?.price ?? item.product.price) * item.quantity, 0),
+  items.reduce(
+    (total, item) =>
+      total +
+      (item.selectedVariant?.price ?? item.product.price) * item.quantity,
+    0,
+  ),
 );
 export const selectCartSavings = () => 0;
-export const selectCartIsEmpty = createSelector(selectCartItems, (items) => items.length === 0);
+export const selectCartIsEmpty = createSelector(
+  selectCartItems,
+  (items) => items.length === 0,
+);
 export const selectCartItemById = (key: string) => (state: RootState) =>
   state.cart.items.find((item) => getCartItemKey(item) === key);
-export const selectCartItemQuantity = (productId: string, variantSku?: string) => (state: RootState) =>
-  state.cart.items.find((item) => getCartItemKey(item) === getCartItemKey({ productId, variantSku }))?.quantity ?? 0;
+export const selectCartItemQuantity =
+  (productId: string, variantSku?: string) => (state: RootState) =>
+    state.cart.items.reduce(
+      (quantity, item) =>
+        item.productId === productId && item.variantSku === variantSku
+          ? quantity + item.quantity
+          : quantity,
+      0,
+    );
 export const selectCartTotal = selectCartSubtotal;

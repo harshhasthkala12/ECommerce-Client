@@ -2,15 +2,19 @@
 
 import Link from "next/link";
 import {
-  ChevronDown,
+  ChevronLeft,
   ChevronRight,
   Heart,
   Package,
   UserRound,
   X,
 } from "lucide-react";
-import { useEffect, useRef } from "react";
-import { accountNavigationItems, navigationItems } from "@/config/navigation";
+import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  accountNavigationItems,
+  navigationItems,
+  type NavigationItem,
+} from "@/config/navigation";
 import { useAuthStatus } from "@/features/auth/store/auth-hooks";
 import { BrandLogo } from "../BrandLogo";
 import { Search } from "../Search/Search";
@@ -20,7 +24,32 @@ type MobileMenuProps = { open: boolean; onClose: () => void };
 export function MobileMenu({ open, onClose }: MobileMenuProps) {
   const panelRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
+  const backRef = useRef<HTMLButtonElement>(null);
+  const submenuTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const submenuOpenRef = useRef(false);
+  const [selectedItem, setSelectedItem] = useState<NavigationItem | null>(null);
+  const [submenuOpen, setSubmenuOpen] = useState(false);
   const isAuthenticated = useAuthStatus() === "authenticated";
+
+  const closeSubmenu = useCallback(() => {
+    submenuOpenRef.current = false;
+    setSubmenuOpen(false);
+    window.requestAnimationFrame(() => submenuTriggerRef.current?.focus());
+  }, []);
+
+  const closeMenu = useCallback(() => {
+    submenuOpenRef.current = false;
+    setSubmenuOpen(false);
+    onClose();
+  }, [onClose]);
+
+  const openSubmenu = (item: NavigationItem, trigger: HTMLButtonElement) => {
+    submenuTriggerRef.current = trigger;
+    submenuOpenRef.current = true;
+    setSelectedItem(item);
+    setSubmenuOpen(true);
+    window.requestAnimationFrame(() => backRef.current?.focus());
+  };
 
   useEffect(() => {
     if (!open) return;
@@ -29,11 +58,19 @@ export function MobileMenu({ open, onClose }: MobileMenuProps) {
     document.body.style.overflow = "hidden";
     closeRef.current?.focus();
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
+      if (event.key === "Escape") {
+        if (submenuOpenRef.current) {
+          closeSubmenu();
+        } else {
+          closeMenu();
+        }
+      }
       if (event.key !== "Tab" || !panelRef.current) return;
-      const focusable = panelRef.current.querySelectorAll<HTMLElement>(
-        "a[href], button:not([disabled]), input:not([disabled])",
-      );
+      const focusable = Array.from(
+        panelRef.current.querySelectorAll<HTMLElement>(
+          "a[href], button:not([disabled]), input:not([disabled])",
+        ),
+      ).filter((element) => !element.closest("[inert]"));
       const first = focusable[0];
       const last = focusable[focusable.length - 1];
       if (event.shiftKey && document.activeElement === first) {
@@ -51,7 +88,7 @@ export function MobileMenu({ open, onClose }: MobileMenuProps) {
       document.removeEventListener("keydown", onKeyDown);
       previousFocus?.focus();
     };
-  }, [open, onClose]);
+  }, [closeMenu, closeSubmenu, open]);
 
   return (
     <div
@@ -62,7 +99,7 @@ export function MobileMenu({ open, onClose }: MobileMenuProps) {
         type="button"
         aria-label="Close menu"
         tabIndex={open ? 0 : -1}
-        onClick={onClose}
+        onClick={closeMenu}
         className={`bg-foreground/20 absolute inset-0 backdrop-blur-[2px] transition-opacity duration-300 ${open ? "opacity-100" : "opacity-0"}`}
       />
       <div
@@ -77,7 +114,7 @@ export function MobileMenu({ open, onClose }: MobileMenuProps) {
           <button
             ref={closeRef}
             type="button"
-            onClick={onClose}
+            onClick={closeMenu}
             className="center hover:bg-muted size-11 rounded-full"
             aria-label="Close navigation"
           >
@@ -87,105 +124,150 @@ export function MobileMenu({ open, onClose }: MobileMenuProps) {
         <div className="px-5 pb-5">
           <Search compact />
         </div>
-        <nav
-          aria-label="Mobile navigation"
-          className="flex-1 overflow-y-auto overscroll-contain px-5 py-2"
-        >
-          <p className="text-caption text-muted-foreground mb-2 px-1 font-medium tracking-[0.16em] uppercase">
-            Explore
-          </p>
-          <ul className="space-y-0.5">
-            {navigationItems.map((item) => (
-              <li key={item.href}>
-                {item.groups?.length ? (
-                  <details className="group/menu">
-                    <summary className="hover:bg-muted flex min-h-12 cursor-pointer list-none items-center justify-between rounded-lg px-3 text-[0.9375rem] font-medium marker:content-none [&::-webkit-details-marker]:hidden">
-                      {item.label}
-                      <ChevronDown
-                        aria-hidden
-                        className="text-muted-foreground size-4 transition-transform duration-200 group-open/menu:rotate-180"
-                      />
-                    </summary>
-                    <div className="border-border/70 mb-3 ml-3 border-l pl-3">
-                      <Link
-                        href={item.href}
-                        onClick={onClose}
-                        className="text-small text-primary flex min-h-11 items-center px-3 font-medium"
-                      >
-                        View all {item.label}
-                      </Link>
-                      {item.groups.map((group) => (
-                        <div key={group.title} className="pb-2">
-                          <p className="text-caption text-muted-foreground px-3 pt-2 pb-1 tracking-wider uppercase">
-                            {group.title}
-                          </p>
-                          <ul>
-                            {group.links.map((link) => (
-                              <li key={link.href}>
-                                <Link
-                                  href={link.href}
-                                  onClick={onClose}
-                                  className="text-small text-muted-foreground hover:text-foreground flex min-h-11 items-center rounded-md px-3"
-                                >
-                                  {link.label}
-                                </Link>
-                              </li>
-                            ))}
-                          </ul>
-                        </div>
-                      ))}
-                    </div>
-                  </details>
-                ) : (
-                  <Link
-                    href={item.href}
-                    onClick={onClose}
-                    className="hover:bg-muted hover:text-primary flex min-h-12 items-center justify-between rounded-lg px-3 text-[0.9375rem] font-medium"
-                  >
-                    {item.label}
-                    <ChevronRight
-                      aria-hidden="true"
-                      className="text-muted-foreground size-4"
-                    />
-                  </Link>
-                )}
-              </li>
-            ))}
-          </ul>
-
-          <div className="border-border mt-6 border-t pt-5">
+        <div className="relative flex-1 overflow-hidden">
+          <nav
+            aria-label="Mobile navigation"
+            aria-hidden={submenuOpen}
+            inert={submenuOpen}
+            className={`absolute inset-0 transform-gpu overflow-y-auto overscroll-contain px-5 py-2 transition-[transform,opacity] duration-300 ease-[cubic-bezier(.22,1,.36,1)] ${
+              submenuOpen
+                ? "pointer-events-none -translate-x-full opacity-0"
+                : "translate-x-0 opacity-100"
+            }`}
+          >
             <p className="text-caption text-muted-foreground mb-2 px-1 font-medium tracking-[0.16em] uppercase">
-              Your space
+              Explore
             </p>
-            <ul>
-              {accountNavigationItems.map((item, index) => {
-                const Icon = [UserRound, Package, Heart][index];
-                const href =
-                  index === 0 && !isAuthenticated ? "/auth" : item.href;
-                return (
-                  <li key={item.href}>
-                    <Link
-                      href={href}
-                      onClick={onClose}
-                      className="text-small hover:bg-muted flex min-h-12 items-center gap-3 rounded-lg px-3 font-medium"
+            <ul className="space-y-0.5">
+              {navigationItems.map((item) => (
+                <li key={item.href}>
+                  {item.groups?.length ? (
+                    <button
+                      type="button"
+                      aria-expanded={
+                        submenuOpen && selectedItem?.href === item.href
+                      }
+                      aria-controls="mobile-submenu"
+                      onClick={(event) =>
+                        openSubmenu(item, event.currentTarget)
+                      }
+                      className="hover:bg-muted flex min-h-12 w-full items-center justify-between rounded-lg px-3 text-left text-[0.9375rem] font-medium transition-colors"
                     >
-                      <Icon
-                        aria-hidden
-                        className="text-muted-foreground size-4.5"
-                        strokeWidth={1.6}
+                      {item.label}
+                      <ChevronRight
+                        aria-hidden="true"
+                        className="text-muted-foreground size-4"
                       />
+                    </button>
+                  ) : (
+                    <Link
+                      href={item.href}
+                      onClick={closeMenu}
+                      className="hover:bg-muted hover:text-primary flex min-h-12 items-center rounded-lg px-3 text-[0.9375rem] font-medium transition-colors"
+                    >
                       {item.label}
                     </Link>
-                  </li>
-                );
-              })}
+                  )}
+                </li>
+              ))}
             </ul>
-          </div>
-        </nav>
+
+            <div className="border-border mt-6 border-t pt-5">
+              <p className="text-caption text-muted-foreground mb-2 px-1 font-medium tracking-[0.16em] uppercase">
+                Your space
+              </p>
+              <ul>
+                {accountNavigationItems.map((item, index) => {
+                  const Icon = [UserRound, Package, Heart][index];
+                  const href =
+                    index === 0 && !isAuthenticated ? "/auth" : item.href;
+                  return (
+                    <li key={item.href}>
+                      <Link
+                        href={href}
+                        onClick={closeMenu}
+                        className="text-small hover:bg-muted flex min-h-12 items-center gap-3 rounded-lg px-3 font-medium"
+                      >
+                        <Icon
+                          aria-hidden
+                          className="text-muted-foreground size-4.5"
+                          strokeWidth={1.6}
+                        />
+                        {item.label}
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          </nav>
+
+          <nav
+            id="mobile-submenu"
+            aria-label={
+              selectedItem ? `${selectedItem.label} navigation` : "Submenu"
+            }
+            aria-hidden={!submenuOpen}
+            inert={!submenuOpen}
+            className={`absolute inset-0 transform-gpu overflow-y-auto overscroll-contain px-5 py-2 transition-[transform,opacity] duration-300 ease-[cubic-bezier(.22,1,.36,1)] ${
+              submenuOpen
+                ? "translate-x-0 opacity-100"
+                : "pointer-events-none translate-x-full opacity-0"
+            }`}
+          >
+            <button
+              ref={backRef}
+              type="button"
+              onClick={closeSubmenu}
+              className="hover:bg-muted mb-4 flex min-h-12 w-full items-center gap-2 rounded-lg px-3 text-left text-[0.9375rem] font-medium transition-colors"
+            >
+              <ChevronLeft
+                aria-hidden="true"
+                className="text-muted-foreground size-4"
+              />
+              Back
+            </button>
+
+            {selectedItem ? (
+              <div>
+                <p className="font-display px-3 pb-3 text-2xl">
+                  {selectedItem.label}
+                </p>
+                <Link
+                  href={selectedItem.href}
+                  onClick={closeMenu}
+                  className="text-small text-primary hover:bg-muted flex min-h-12 items-center rounded-lg px-3 font-semibold transition-colors"
+                >
+                  View all {selectedItem.label}
+                </Link>
+                {selectedItem.groups?.map((group) => (
+                  <section key={group.title} className="pt-5">
+                    <h3 className="text-caption text-muted-foreground px-3 pb-2 font-medium tracking-[0.16em] uppercase">
+                      {group.title}
+                    </h3>
+                    <ul>
+                      {group.links.map((link) => (
+                        <li key={link.href}>
+                          <Link
+                            href={link.href}
+                            onClick={closeMenu}
+                            className="hover:bg-muted flex min-h-12 items-center rounded-lg px-3 text-[0.9375rem] font-medium transition-colors"
+                          >
+                            {link.label}
+                          </Link>
+                        </li>
+                      ))}
+                    </ul>
+                  </section>
+                ))}
+              </div>
+            ) : null}
+          </nav>
+        </div>
         <div className="border-border border-t p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
           <Link
             href={isAuthenticated ? "/profile" : "/auth"}
-            onClick={onClose}
+            onClick={closeMenu}
             className="button-base bg-foreground text-background hover:bg-foreground/90 w-full"
           >
             {isAuthenticated ? "Open my account" : "Log in or create account"}

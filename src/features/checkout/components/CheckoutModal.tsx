@@ -12,6 +12,8 @@ import { z } from "zod";
 
 import {
   clearCart,
+  getCartItemKey,
+  replaceCustomizationImage,
   selectCartItems,
   selectCartSubtotal,
 } from "@/features/cart";
@@ -28,6 +30,11 @@ import type {
 } from "@/types";
 
 import { CheckoutField } from "./CheckoutField";
+import {
+  CustomizationUploadError,
+  prepareOrderItems,
+} from "../checkout-customization";
+import { clearCheckoutDraft } from "../store/checkout-slice";
 
 const optionalEmail = z.union([
   z.literal(""),
@@ -57,12 +64,21 @@ const addressSchema = z.object({
     .regex(/^[A-Z]{2}$/, "Use a 2-letter country code"),
   landmark: z.string().trim().max(200),
 });
-const schema = z.object({
-  shipping: addressSchema,
-  billingSame: z.boolean(),
-  billing: addressSchema,
-  paymentMethod: z.enum(["cod", "partial_cod"]),
-});
+const schema = z.discriminatedUnion("billingSame", [
+  z.object({
+    shipping: addressSchema,
+    billingSame: z.literal(true),
+    // Hidden billing fields must not prevent submission when shipping is used.
+    billing: z.custom<z.infer<typeof addressSchema>>(),
+    paymentMethod: z.enum(["cod", "partial_cod"]),
+  }),
+  z.object({
+    shipping: addressSchema,
+    billingSame: z.literal(false),
+    billing: addressSchema,
+    paymentMethod: z.enum(["cod", "partial_cod"]),
+  }),
+]);
 type CheckoutValues = z.infer<typeof schema>;
 const emptyAddress = {
   fullName: "",
@@ -99,6 +115,7 @@ function cleanAddress(value: CheckoutValues["shipping"]): OrderAddress {
 }
 
 function errorMessage(error: unknown): string {
+  if (error instanceof CustomizationUploadError) return error.message;
   if (!(error instanceof ApiError))
     return "We couldn't place your order. Please try again.";
   if (error.status === 409)
@@ -127,14 +144,18 @@ export function CheckoutModal() {
   const authStatus = useAppSelector(selectAuthStatus);
   const [result, setResult] = useState<OrderCreateResponse | null>(null);
   const [submitError, setSubmitError] = useState("");
+  const [uploadLabel, setUploadLabel] = useState("");
+  const [busy, setBusy] = useState(false);
   const closeButton = useRef<HTMLButtonElement>(null);
   const dialog = useRef<HTMLDivElement>(null);
   const submission = useRef<{ fingerprint: string; key: string } | null>(null);
   const inFlight = useRef(false);
+  const uploadSession = useRef<string | null>(null);
   const {
     register,
     handleSubmit,
     control,
+    reset,
     formState: { errors, isSubmitting },
   } = useForm<CheckoutValues>({
     resolver: zodResolver(schema),
@@ -148,6 +169,7 @@ export function CheckoutModal() {
   });
   const billingSame = useWatch({ control, name: "billingSame" });
   const close = useCallback(() => {
+    if (inFlight.current) return;
     if (result) setResult(null);
     dispatch(setActiveModal(null));
   }, [dispatch, result]);
@@ -183,62 +205,92 @@ export function CheckoutModal() {
     };
   }, [close, open]);
 
-  const submit = handleSubmit(async (values) => {
-    if (inFlight.current || items.length === 0) {
-      if (!items.length)
-        setSubmitError("Your cart is empty. Add an item before checking out.");
-      return;
-    }
-    const invalidVariant = items.find((item) => item.variantSku && !item.selectedVariant?.sku);
-    if (invalidVariant) {
+  const submit = handleSubmit(
+    async (values) => {
+      if (inFlight.current || items.length === 0) {
+        if (!items.length)
+          setSubmitError(
+            "Your cart is empty. Add an item before checking out.",
+          );
+        return;
+      }
+      const invalidVariant = items.find(
+        (item) => item.variantSku && !item.selectedVariant?.sku,
+      );
+      if (invalidVariant) {
+        setSubmitError(
+          `Please remove and re-add “${invalidVariant.product.name}” so its selected option can be verified.`,
+        );
+        return;
+      }
+      inFlight.current = true;
+      setBusy(true);
+      setSubmitError("");
+      try {
+        uploadSession.current ??= crypto.randomUUID();
+        const preparedItems = await prepareOrderItems(
+          items,
+          uploadSession.current,
+          (key, source, url) =>
+            dispatch(replaceCustomizationImage({ key, source, url })),
+          (completed, total) =>
+            setUploadLabel(
+              total && completed < total
+                ? `Uploading images (${completed}/${total})...`
+                : "",
+            ),
+        );
+        const shipping = cleanAddress(values.shipping);
+        const payload: OrderCreateRequest = {
+          customer: {
+            name: shipping.fullName,
+            phone: shipping.phone,
+            ...(shipping.email ? { email: shipping.email } : {}),
+          },
+          shipping,
+          ...(!values.billingSame
+            ? { billing: cleanAddress(values.billing) }
+            : {}),
+          items: preparedItems,
+          paymentMethod: values.paymentMethod as PaymentMethod,
+        };
+        const fingerprint = JSON.stringify(payload);
+        if (
+          !submission.current ||
+          submission.current.fingerprint !== fingerprint
+        )
+          submission.current = { fingerprint, key: crypto.randomUUID() };
+        const response = await orderService.createOrder(
+          payload,
+          submission.current.key,
+        );
+        if (response.accessToken)
+          orderAccessTokenStorage.set(response.accessToken);
+        dispatch(clearCart());
+        dispatch(clearCheckoutDraft());
+        reset();
+        setResult(response);
+        submission.current = null;
+        uploadSession.current = null;
+      } catch (error) {
+        setSubmitError(errorMessage(error));
+      } finally {
+        inFlight.current = false;
+        setBusy(false);
+        setUploadLabel("");
+      }
+    },
+    () =>
       setSubmitError(
-        `Please remove and re-add “${invalidVariant.product.name}” so its selected option can be verified.`,
-      );
-      return;
-    }
-    const shipping = cleanAddress(values.shipping);
-    const payload: OrderCreateRequest = {
-      customer: {
-        name: shipping.fullName,
-        phone: shipping.phone,
-        ...(shipping.email ? { email: shipping.email } : {}),
-      },
-      shipping,
-      ...(!values.billingSame ? { billing: cleanAddress(values.billing) } : {}),
-      items: items.map((item) => ({
-        productId: item.productId,
-        ...(item.variantSku ? { variantSku: item.variantSku } : {}),
-        quantity: item.quantity,
-        customization: item.customization,
-      })),
-      paymentMethod: values.paymentMethod as PaymentMethod,
-    };
-    const fingerprint = JSON.stringify(payload);
-    if (!submission.current || submission.current.fingerprint !== fingerprint)
-      submission.current = { fingerprint, key: crypto.randomUUID() };
-    inFlight.current = true;
-    setSubmitError("");
-    try {
-      const response = await orderService.createOrder(
-        payload,
-        submission.current.key,
-      );
-      if (response.accessToken)
-        orderAccessTokenStorage.set(response.accessToken);
-      dispatch(clearCart());
-      setResult(response);
-      submission.current = null;
-    } catch (error) {
-      setSubmitError(errorMessage(error));
-    } finally {
-      inFlight.current = false;
-    }
-  });
+        "Please complete the highlighted contact and address fields before placing your order.",
+      ),
+  );
 
   return (
     <div
       className={`fixed inset-0 z-[90] ${open ? "pointer-events-auto" : "pointer-events-none"}`}
       aria-hidden={!open}
+      inert={!open}
     >
       <button
         aria-label="Close checkout"
@@ -268,7 +320,7 @@ export function CheckoutModal() {
             ref={closeButton}
             type="button"
             onClick={close}
-            disabled={isSubmitting}
+            disabled={isSubmitting || busy}
             aria-label="Close checkout"
             className="center hover:bg-muted size-11 rounded-full"
           >
@@ -291,10 +343,14 @@ export function CheckoutModal() {
           </div>
         ) : (
           <form
+            noValidate
             onSubmit={submit}
             className="flex min-h-0 flex-1 flex-col lg:grid lg:grid-cols-[minmax(0,1.45fr)_minmax(20rem,0.8fr)]"
           >
-            <div className="min-h-0 overflow-y-auto px-4 py-5 pb-32 sm:px-6 lg:pb-8">
+            <fieldset
+              disabled={busy}
+              className="min-h-0 min-w-0 overflow-y-auto px-4 py-5 pb-32 sm:px-6 lg:pb-8"
+            >
               <Section title="Contact & delivery">
                 <AddressFields
                   prefix="shipping"
@@ -347,11 +403,12 @@ export function CheckoutModal() {
                   {submitError}
                 </div>
               ) : null}
-            </div>
+            </fieldset>
             <Summary
               items={items}
               subtotal={estimatedSubtotal}
-              submitting={isSubmitting}
+              submitting={isSubmitting || busy}
+              uploadLabel={uploadLabel}
             />
           </form>
         )}
@@ -494,10 +551,12 @@ function Summary({
   items,
   subtotal,
   submitting,
+  uploadLabel,
 }: {
   items: ReturnType<typeof selectCartItems>;
   subtotal: number;
   submitting: boolean;
+  uploadLabel: string;
 }) {
   return (
     <aside className="border-border bg-muted/40 overflow-y-auto border-t p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] lg:border-t-0 lg:border-l lg:p-6">
@@ -505,7 +564,7 @@ function Summary({
       <ul className="mt-4 max-h-56 space-y-3 overflow-y-auto">
         {items.map((item) => (
           <li
-            key={`${item.productId}-${item.variantSku ?? ""}`}
+            key={getCartItemKey(item)}
             className="flex justify-between gap-4 text-sm"
           >
             <span>
@@ -540,7 +599,7 @@ function Summary({
         {submitting ? (
           <>
             <LoaderCircle className="size-4 animate-spin" />
-            Placing Order...
+            {uploadLabel || "Placing Order..."}
           </>
         ) : (
           "Place Order"

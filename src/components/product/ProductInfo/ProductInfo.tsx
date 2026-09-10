@@ -4,12 +4,22 @@ import { Heart, Share2, Star } from "lucide-react";
 import { useMemo, useState } from "react";
 import toast from "react-hot-toast";
 
-import { addItem, createCartItem } from "@/features/cart";
+import {
+  addItem,
+  cartReducer,
+  createCartItem,
+  selectCartState,
+} from "@/features/cart";
+import { writeCartStorage } from "@/features/cart/store/cart-storage";
 import { setActiveModal } from "@/features/ui";
-import { useAppDispatch } from "@/hooks/redux";
+import { useAppDispatch, useAppSelector } from "@/hooks/redux";
 import type { Product, ProductVariant } from "@/types";
 import type { StoredProductCustomization } from "@/features/products";
-import { clearProductCustomization, emptyProductCustomization } from "@/features/products";
+import {
+  clearProductCustomization,
+  emptyProductCustomization,
+  isSpotifyLink,
+} from "@/features/products";
 
 import { Availability } from "../Availability/Availability";
 import { Price } from "../Price/Price";
@@ -31,7 +41,9 @@ export function ProductInfo({
   onCustomizationChange: (value: StoredProductCustomization) => void;
 }) {
   const dispatch = useAppDispatch();
+  const cart = useAppSelector(selectCartState);
   const [added, setAdded] = useState(false);
+  const [preparingImages, setPreparingImages] = useState(false);
 
   const price = selectedVariant?.price ?? product.pricing;
   const needsVariant = product.variants.length > 0;
@@ -48,9 +60,21 @@ export function ProductInfo({
   );
 
   const add = () => {
+    if (preparingImages) return;
+    if (
+      product.customization.spotifyLink &&
+      customization.spotifyLink.trim() &&
+      !isSpotifyLink(customization.spotifyLink)
+    ) {
+      toast.error("Enter a valid Spotify song or playlist URL.");
+      return;
+    }
     if (needsVariant && !selectedVariant) {
       if (process.env.NODE_ENV === "development")
-        console.debug("[cart] Add to Bag stopped: product has variants but no variant is selected.", { productId });
+        console.debug(
+          "[cart] Add to Bag stopped: product has variants but no variant is selected.",
+          { productId },
+        );
       toast.error("Please choose an option before adding to your bag.");
       return;
     }
@@ -59,18 +83,32 @@ export function ProductInfo({
 
     if (!canBuy) {
       if (process.env.NODE_ENV === "development")
-        console.debug("[cart] Add to Bag stopped: product or selected variant is unavailable.", { productId, isAvailable: product.isAvailable, selectedVariant });
+        console.debug(
+          "[cart] Add to Bag stopped: product or selected variant is unavailable.",
+          { productId, isAvailable: product.isAvailable, selectedVariant },
+        );
       toast.error("This product cannot be added right now.");
       return;
     }
 
     if (!cartItem) {
       if (process.env.NODE_ENV === "development")
-        console.debug("[cart] Add to Bag stopped: cart-item validation rejected the product.", { productId, product, selectedVariant });
+        console.debug(
+          "[cart] Add to Bag stopped: cart-item validation rejected the product.",
+          { productId, product, selectedVariant },
+        );
       toast.error("This product cannot be added right now.");
       return;
     }
 
+    try {
+      writeCartStorage(cartReducer(cart, addItem(cartItem)).items);
+    } catch (error) {
+      toast.error(
+        error instanceof Error ? error.message : "Your bag could not be saved.",
+      );
+      return;
+    }
     dispatch(addItem(cartItem));
 
     setAdded(true);
@@ -127,16 +165,30 @@ export function ProductInfo({
           onSelect={onVariantChange}
         />
       </div>
-      {selectedVariant?.sku ? <p className="text-muted-foreground mt-3 text-xs">SKU: {selectedVariant.sku}</p> : null}
-      <CustomizationInputs enabled={product.customization} value={customization} onChange={onCustomizationChange} onReset={() => {
-        clearProductCustomization(productId);
-        onCustomizationChange({ ...emptyProductCustomization, selectedVariantSku: selectedVariant?.sku ?? "" });
-      }} />
+      {selectedVariant?.sku ? (
+        <p className="text-muted-foreground mt-3 text-xs">
+          SKU: {selectedVariant.sku}
+        </p>
+      ) : null}
+      <CustomizationInputs
+        productId={productId}
+        enabled={product.customization}
+        value={customization}
+        onChange={onCustomizationChange}
+        onPreparingChange={setPreparingImages}
+        onReset={() => {
+          clearProductCustomization(productId);
+          onCustomizationChange({
+            ...emptyProductCustomization,
+            selectedVariantSku: selectedVariant?.sku ?? "",
+          });
+        }}
+      />
       <div className="mt-8 hidden gap-3 sm:flex lg:flex">
         <button
           type="button"
           onClick={add}
-          disabled={!product.isAvailable}
+          disabled={!canBuy || preparingImages}
           className="button-base bg-foreground text-background hover:bg-foreground/90 h-14 flex-1 rounded-full text-sm disabled:opacity-40"
         >
           {added
@@ -177,7 +229,7 @@ export function ProductInfo({
       <StickyMobileCTA
         name={product.name}
         price={price}
-        available={product.isAvailable}
+        available={canBuy && !preparingImages}
         added={added}
         onAdd={add}
       />

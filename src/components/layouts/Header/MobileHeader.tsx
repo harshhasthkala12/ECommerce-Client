@@ -44,13 +44,11 @@ export function MobileHeader({ announcement }: HeaderProps) {
   return (
     <>
       <header
-        className={`sticky top-0 z-50 lg:hidden ${
-          scrolled
-            ? "bg-surface/92 shadow-[0_1px_10px_rgb(45_30_23/0.05)] backdrop-blur-xl"
-            : "bg-surface"
-        } transition-[background-color,box-shadow] duration-300`}
+        className={`border-border/60 sticky top-0 z-50 border-b backdrop-blur-xl transition-[background-color,box-shadow,border-color] duration-300 lg:hidden ${
+          scrolled ? "bg-surface/92 shadow-soft" : "bg-surface/70 shadow-none"
+        }`}
       >
-        <AnnouncementBar {...announcement} />
+        <AnnouncementBar {...announcement} hidden={scrolled} />
 
         <div
           className={`container-wrapper grid grid-cols-[1fr_auto_1fr] items-center transition-[height] duration-300 ${

@@ -34,7 +34,7 @@ export interface OrderItemRequest {
   variantId?: string;
   variantSku?: string;
   quantity: number;
-  customization?: { message: string; spotifyLink: string; image: string | null };
+  customization?: { text?: string; images?: string[]; spotifyLink?: string };
 }
 export interface OrderCreateRequest {
   customer: OrderCustomer;

@@ -12,7 +12,7 @@ export function FeaturedCategories() {
         title="A thoughtful gift starts here."
         copy="From one-of-a-kind keepsakes to beautifully composed hampers, find something that feels just right."
       />
-      <CategoryCards variant="featured" />
+      <CategoryCards />
     </section>
   );
 }

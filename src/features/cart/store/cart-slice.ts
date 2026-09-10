@@ -12,8 +12,8 @@ export interface CartState {
 const initialState: CartState = { items: [], hydrated: false };
 
 export const getCartItemKey = (
-  item: Pick<CartItem, "productId" | "variantSku">,
-) => `${item.productId}::${item.variantSku ?? ""}`;
+  item: Pick<CartItem, "productId" | "variantSku" | "id">,
+) => item.id ?? `${item.productId}::${item.variantSku ?? ""}`;
 
 const clampQuantity = (quantity: number) =>
   Math.min(CART_MAX_QUANTITY, Math.max(1, Math.trunc(quantity)));
@@ -26,44 +26,95 @@ const cartSlice = createSlice({
       const key = getCartItemKey(action.payload);
       const existing = state.items.find((item) => getCartItemKey(item) === key);
       if (existing) {
-        existing.quantity = clampQuantity(existing.quantity + action.payload.quantity);
+        existing.quantity = clampQuantity(
+          existing.quantity + action.payload.quantity,
+        );
         existing.product = action.payload.product;
         existing.selectedVariant = action.payload.selectedVariant;
         existing.customization = action.payload.customization;
       } else {
-        state.items.push({ ...action.payload, quantity: clampQuantity(action.payload.quantity) });
+        state.items.push({
+          ...action.payload,
+          quantity: clampQuantity(action.payload.quantity),
+        });
       }
     },
     removeItem(state, action: PayloadAction<string>) {
-      state.items = state.items.filter((item) => getCartItemKey(item) !== action.payload);
+      state.items = state.items.filter(
+        (item) => getCartItemKey(item) !== action.payload,
+      );
     },
-    updateQuantity(state, action: PayloadAction<{ key: string; quantity: number }>) {
-      const item = state.items.find((entry) => getCartItemKey(entry) === action.payload.key);
+    replaceCustomizationImage(
+      state,
+      action: PayloadAction<{ key: string; source: string; url: string }>,
+    ) {
+      const item = state.items.find(
+        (entry) => getCartItemKey(entry) === action.payload.key,
+      );
+      if (item?.customization?.images) {
+        item.customization.images = item.customization.images.map((source) =>
+          source === action.payload.source ? action.payload.url : source,
+        );
+      }
+    },
+    updateQuantity(
+      state,
+      action: PayloadAction<{ key: string; quantity: number }>,
+    ) {
+      const item = state.items.find(
+        (entry) => getCartItemKey(entry) === action.payload.key,
+      );
       if (!item) return;
-      if (!Number.isFinite(action.payload.quantity) || action.payload.quantity < 1) {
-        state.items = state.items.filter((entry) => getCartItemKey(entry) !== action.payload.key);
+      if (
+        !Number.isFinite(action.payload.quantity) ||
+        action.payload.quantity < 1
+      ) {
+        state.items = state.items.filter(
+          (entry) => getCartItemKey(entry) !== action.payload.key,
+        );
       } else item.quantity = clampQuantity(action.payload.quantity);
     },
     incrementQuantity(state, action: PayloadAction<string>) {
-      const item = state.items.find((entry) => getCartItemKey(entry) === action.payload);
+      const item = state.items.find(
+        (entry) => getCartItemKey(entry) === action.payload,
+      );
       if (item) item.quantity = clampQuantity(item.quantity + 1);
     },
     decrementQuantity(state, action: PayloadAction<string>) {
-      const item = state.items.find((entry) => getCartItemKey(entry) === action.payload);
+      const item = state.items.find(
+        (entry) => getCartItemKey(entry) === action.payload,
+      );
       if (!item) return;
-      if (item.quantity === 1) state.items = state.items.filter((entry) => getCartItemKey(entry) !== action.payload);
+      if (item.quantity === 1)
+        state.items = state.items.filter(
+          (entry) => getCartItemKey(entry) !== action.payload,
+        );
       else item.quantity -= 1;
     },
-    clearCart(state) { state.items = []; },
+    clearCart(state) {
+      state.items = [];
+    },
     hydrateCart(state, action: PayloadAction<CartItem[]>) {
       state.items = action.payload;
       state.hydrated = true;
     },
-    setCart(state, action: PayloadAction<CartItem[]>) { state.items = action.payload; },
+    setCart(state, action: PayloadAction<CartItem[]>) {
+      state.items = action.payload;
+    },
   },
 });
 
-export const { addItem, clearCart, decrementQuantity, hydrateCart, incrementQuantity, removeItem, setCart, updateQuantity } = cartSlice.actions;
+export const {
+  addItem,
+  clearCart,
+  decrementQuantity,
+  hydrateCart,
+  incrementQuantity,
+  removeItem,
+  replaceCustomizationImage,
+  setCart,
+  updateQuantity,
+} = cartSlice.actions;
 export const cartReducer = cartSlice.reducer;
 
 // Compatibility aliases for pre-cart-system imports.

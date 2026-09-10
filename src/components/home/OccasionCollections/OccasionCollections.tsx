@@ -11,7 +11,7 @@ export function OccasionCollections() {
           copy="Find a thoughtful starting point for every celebration."
         />
         {/* TODO: Add an occasion-specific endpoint/flag if occasions must differ from categories. */}
-        <CategoryCards variant="occasion" />
+        <CategoryCards />
       </div>
     </section>
   );

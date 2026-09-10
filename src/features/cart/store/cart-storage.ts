@@ -1,4 +1,5 @@
 import type { CartItem } from "@/types";
+import { normalizeCustomization } from "@/features/products/product-customization.storage";
 import { CART_MAX_QUANTITY, getCartItemKey } from "./cart-slice";
 
 export const CART_STORAGE_KEY = "hhk-cart";
@@ -11,7 +12,8 @@ const validPrice = (value: unknown): value is number =>
 
 function parseItem(value: unknown): CartItem | null {
   if (!value || typeof value !== "object") {
-    if (process.env.NODE_ENV === "development") console.debug("[cart-storage] Ignored a non-object cart entry.", value);
+    if (process.env.NODE_ENV === "development")
+      console.debug("[cart-storage] Ignored a non-object cart entry.", value);
     return null;
   }
   const item = value as Record<string, unknown>;
@@ -23,27 +25,42 @@ function parseItem(value: unknown): CartItem | null {
     !validText(product.slug) ||
     !validPrice(product.price)
   ) {
-    if (process.env.NODE_ENV === "development") console.debug("[cart-storage] Ignored an invalid cart snapshot.", { item, product });
+    if (process.env.NODE_ENV === "development")
+      console.debug("[cart-storage] Ignored an invalid cart snapshot.", {
+        item,
+        product,
+      });
     return null;
   }
   if (!Number.isFinite(item.quantity) || (item.quantity as number) < 1) {
-    if (process.env.NODE_ENV === "development") console.debug("[cart-storage] Ignored an entry with invalid quantity.", item);
+    if (process.env.NODE_ENV === "development")
+      console.debug(
+        "[cart-storage] Ignored an entry with invalid quantity.",
+        item,
+      );
     return null;
   }
   if (item.variantSku !== undefined && !validText(item.variantSku)) {
-    if (process.env.NODE_ENV === "development") console.debug("[cart-storage] Ignored an entry with invalid variant SKU.", item);
+    if (process.env.NODE_ENV === "development")
+      console.debug(
+        "[cart-storage] Ignored an entry with invalid variant SKU.",
+        item,
+      );
     return null;
   }
   const selected = item.selectedVariant as Record<string, unknown> | undefined;
-  if (
-    item.variantSku &&
-    (!selected || selected.sku !== item.variantSku)
-  ) {
-    if (process.env.NODE_ENV === "development") console.debug("[cart-storage] Ignored an entry whose selected variant does not match its SKU.", item);
+  if (item.variantSku && (!selected || selected.sku !== item.variantSku)) {
+    if (process.env.NODE_ENV === "development")
+      console.debug(
+        "[cart-storage] Ignored an entry whose selected variant does not match its SKU.",
+        item,
+      );
     return null;
   }
   return {
+    id: validText(item.id) ? item.id : undefined,
     productId: item.productId,
+    variantId: validText(item.variantId) ? item.variantId : undefined,
     variantSku: item.variantSku as string | undefined,
     quantity: Math.min(CART_MAX_QUANTITY, Math.trunc(item.quantity as number)),
     product: {
@@ -64,13 +81,12 @@ function parseItem(value: unknown): CartItem | null {
                 ? (selected.attributes as Record<string, string>)
                 : {},
             price: validPrice(selected.price) ? selected.price : undefined,
-            imageUrl: validText(selected.imageUrl) ? selected.imageUrl : undefined,
+            imageUrl: validText(selected.imageUrl)
+              ? selected.imageUrl
+              : undefined,
           }
         : undefined,
-    customization: (() => {
-      const custom = item.customization as Record<string, unknown> | undefined;
-      return { message: typeof custom?.message === "string" ? custom.message : "", spotifyLink: typeof custom?.spotifyLink === "string" ? custom.spotifyLink : "", image: typeof custom?.image === "string" ? custom.image : null };
-    })(),
+    customization: normalizeCustomization(item.customization),
   };
 }
 
@@ -85,6 +101,8 @@ export function readCartStorage(): CartItem[] {
     for (const value of data.items) {
       const item = parseItem(value);
       if (!item) continue;
+      if (!item.id && Object.keys(item.customization ?? {}).length)
+        item.id = crypto.randomUUID();
       const key = getCartItemKey(item);
       const existing = merged.get(key);
       if (existing)
@@ -96,7 +114,8 @@ export function readCartStorage(): CartItem[] {
     }
     return [...merged.values()];
   } catch (error) {
-    if (process.env.NODE_ENV === "development") console.debug("[cart-storage] Failed to read cart localStorage.", error);
+    if (process.env.NODE_ENV === "development")
+      console.debug("[cart-storage] Failed to read cart localStorage.", error);
     return [];
   }
 }
@@ -107,7 +126,9 @@ export function writeCartStorage(items: CartItem[]) {
       CART_STORAGE_KEY,
       JSON.stringify({ version: CART_STORAGE_VERSION, items }),
     );
-  } catch (error) {
-    if (process.env.NODE_ENV === "development") console.debug("[cart-storage] Failed to write cart localStorage.", error);
+  } catch {
+    throw new Error(
+      "Your bag could not be saved in this browser. Choose smaller customization images or free some browser storage, then try again.",
+    );
   }
 }
