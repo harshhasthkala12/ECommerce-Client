@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 
 type Props = {
+  id?: string;
   eyebrow: string;
   title: string;
   copy?: string;
@@ -11,6 +12,7 @@ type Props = {
 };
 
 export function SectionHeading({
+  id,
   eyebrow,
   title,
   copy,
@@ -26,7 +28,10 @@ export function SectionHeading({
         <p className="text-caption text-primary mb-3 font-semibold tracking-[0.18em] uppercase">
           {eyebrow}
         </p>
-        <h2 className="font-display text-h2 text-foreground text-balance">
+        <h2
+          id={id}
+          className="font-display text-h2 text-foreground text-balance"
+        >
           {title}
         </h2>
         {copy ? (

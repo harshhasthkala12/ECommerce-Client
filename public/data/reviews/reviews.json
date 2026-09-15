@@ -1,0 +1,829 @@
+{
+  "reviews": [
+    {
+      "link": "https://www.google.com/maps/reviews/data=!4m8!14m7!1m6!2m5!1sCi9DQUlRQUNvZENodHljRjlvT2pkRmFXdEpaVTl3U1d0a01IcDFWa3RaYUc5cmJYYxAB!2m1!1s0x0:0xb4b4ac4a517abb49!3m1!1s2@1:CAIQACodChtycF9oOjdFaWtJZU9wSWtkMHp1VktZaG9rbXc%7C0cMX_HgvW9c%7C?hl=en-US",
+      "rating": 5.0,
+      "date": "3 hours ago",
+      "iso_date": "2025-06-27T05:17:06Z",
+      "iso_date_of_last_edit": "2025-06-27T05:17:06Z",
+      "source": "Google",
+      "review_id": "Ci9DQUlRQUNvZENodHljRjlvT2pkRmFXdEpaVTl3U1d0a01IcDFWa3RaYUc5cmJYYxAB",
+      "user": {
+        "name": "Vaishnavi Singh",
+        "link": "https://www.google.com/maps/contrib/113880718761918425364?hl=en-US",
+        "contributor_id": "113880718761918425364",
+        "thumbnail": "https://lh3.googleusercontent.com/a-/ALV-UjUfaId26Loh3iqicXM6v2FRb6YHo-LtGYKDdYVoWGLecg2n51ca=s120-c-rp-mo-br100",
+        "local_guide": true,
+        "reviews": 1,
+        "photos": 0
+      },
+      "snippet": "I've ordered a hamper from this website and I truly appreciate their work.",
+      "extracted_snippet": {
+        "original": "I've ordered a hamper from this website and I truly appreciate their work."
+      }
+    },
+    {
+      "link": "https://www.google.com/maps/reviews/data=!4m8!14m7!1m6!2m5!1sCi9DQUlRQUNvZENodHljRjlvT21OWWFVbGhObWxzZW1sNWFEQnVTVEJYTVUxdlJHYxAB!2m1!1s0x0:0xb4b4ac4a517abb49!3m1!1s2@1:CAIQACodChtycF9oOmNYaUlhNmlseml5aDBuSTBXMU1vRGc%7C0cLu7drzVL8%7C?hl=en-US",
+      "rating": 5.0,
+      "date": "2 days ago",
+      "iso_date": "2025-06-25T07:15:53Z",
+      "iso_date_of_last_edit": "2025-06-25T07:15:53Z",
+      "images": [
+        "https://lh3.googleusercontent.com/geougc-cs/AB3l90BMkSwlsfXhINR_TW1WCGK5bYHKqZS_nHvFI96ppCT58Otzc2yQybzdG9a3b8IV0OZmOzMDUHjH5YnRM3iMlw3XC9TglJdyuZuta1qCmMeskeA7K63RyhOjghJNvSDoNgAZ_K9lzk-q9uuh",
+        "https://lh3.googleusercontent.com/geougc-cs/AB3l90CGvm1kYttPvKiTq9QHMH6Xtyi-4swjuKMmziWmCCZfwE6kzn40U6zxOGzeRWoa02SZ6lTQDBc04cSiSJBIIB_EUqzZeIbSJ-RrZEkEqYh96BROInd7Tj8EAMm7WomBI3K1M5xesfswfJI4",
+        "https://lh3.googleusercontent.com/geougc-cs/AB3l90BoICtQ5q5PncbdcYPFeqIgyfwYhSKZ4wOJUsUvINpFNVJtezv6uplP4ObiSG648jiRrcvaG9M3opM9WXaIaipjQuw6qO6sxrv-2K_hQXtyN2WFzKwEmvDeBoNa3-qRqXIYjHL4M-MDXFCT"
+      ],
+      "source": "Google",
+      "review_id": "Ci9DQUlRQUNvZENodHljRjlvT21OWWFVbGhObWxzZW1sNWFEQnVTVEJYTVUxdlJHYxAB",
+      "user": {
+        "name": "Suruchi Sharma",
+        "link": "https://www.google.com/maps/contrib/109023153338360149398?hl=en-US",
+        "contributor_id": "109023153338360149398",
+        "thumbnail": "https://lh3.googleusercontent.com/a-/ALV-UjU2xJekSqaSwgG9j607oFs9wCO1BD31l9lkqDuP1hM1vqSzjjrP=s120-c-rp-mo-br100",
+        "local_guide": true,
+        "reviews": 0,
+        "photos": 3
+      },
+      "snippet": "I ordered a customized bottle from Harshhasthkala and I’m absolutely in love with it! 💖 The design came out exactly how I imagined — super vibrant, clean, and perfectly detailed. The quality of the bottle is top-notch and feels really durable. They even considered the small personalization touches I requested. 🫶 Packaging was safe and elegant, and delivery was on time too! Highly recommend them if you're looking for thoughtful, personalized gifts that actually feel premium. 🌟 Thank you, Harshhasthkala, for making my idea come to life so beautifully! 🙏✨",
+      "extracted_snippet": {
+        "original": "I ordered a customized bottle from Harshhasthkala and I’m absolutely in love with it! 💖 The design came out exactly how I imagined — super vibrant, clean, and perfectly detailed. The quality of the bottle is top-notch and feels really durable. They even considered the small personalization touches I requested. 🫶 Packaging was safe and elegant, and delivery was on time too! Highly recommend them if you're looking for thoughtful, personalized gifts that actually feel premium. 🌟 Thank you, Harshhasthkala, for making my idea come to life so beautifully! 🙏✨"
+      },
+      "response": {
+        "date": "2 days ago",
+        "iso_date": "2025-06-25T07:37:14Z",
+        "iso_date_of_last_edit": "2025-06-25T07:37:14Z",
+        "snippet": "Thank you so much for your incredibly kind and detailed feedback! 💖 We’re beyond happy to hear that you loved the customized bottle and that it turned out just the way you imagined. At Harshhasthkala, we believe every personalized gift should feel truly special — and your words make our effort so worth it! 🫶✨ Your appreciation for the design, quality, packaging, and timely delivery means everything to us. We can’t wait to create more magic for you in the future! ",
+        "extracted_snippet": {
+          "original": "Thank you so much for your incredibly kind and detailed feedback! 💖 We’re beyond happy to hear that you loved the customized bottle and that it turned out just the way you imagined. At Harshhasthkala, we believe every personalized gift should feel truly special — and your words make our effort so worth it! 🫶✨ Your appreciation for the design, quality, packaging, and timely delivery means everything to us. We can’t wait to create more magic for you in the future! "
+        }
+      }
+    },
+    {
+      "link": "https://www.google.com/maps/reviews/data=!4m8!14m7!1m6!2m5!1sCi9DQUlRQUNvZENodHljRjlvT21Wb1RrTnpTMHRHUVZReWVVWmhOR3AxUVVoNlpYYxAB!2m1!1s0x0:0xb4b4ac4a517abb49!3m1!1s2@1:CAIQACodChtycF9oOmVoTkNzS0tGQVQyeUZhNGp1QUh6ZXc%7C0cKbGXu914b%7C?hl=en-US",
+      "rating": 5.0,
+      "date": "5 days ago",
+      "iso_date": "2025-06-21T08:52:26Z",
+      "iso_date_of_last_edit": "2025-06-21T08:59:14Z",
+      "images": [
+        "https://lh3.googleusercontent.com/geougc-cs/AB3l90CU3SPVCFqU9A9j-3my6tSDpGJWwH1uZt-O8BLlwoCRl_cI8ncv0Woj0I8d88Tj4fi6O4ePMJj94V4i6v1Kn1Wclq27TYaavUnt3wS7OgbMA7cSx3AkZAehVOK3JDSl2Qt4Mc_GEYSLlUw1"
+      ],
+      "source": "Google",
+      "review_id": "Ci9DQUlRQUNvZENodHljRjlvT21Wb1RrTnpTMHRHUVZReWVVWmhOR3AxUVVoNlpYYxAB",
+      "user": {
+        "name": "Manu Lail",
+        "link": "https://www.google.com/maps/contrib/108126261224532251444?hl=en-US",
+        "contributor_id": "108126261224532251444",
+        "thumbnail": "https://lh3.googleusercontent.com/a/ACg8ocLQNnRDE-My5piCOpN8apt486DVxBaEoZutnBJvGj_Jl7NJ8g=s120-c-rp-mo-br100",
+        "local_guide": true,
+        "reviews": 2,
+        "photos": 1
+      },
+      "snippet": "I’m really happy with their cooperation and work. I ordered a birthday canvas❤️and it was most beautiful than I expected it to be ,though I was astonished as I thought it would not be that beautiful. I really can’t put it in words…. How truly happy I am…i really wanted to make my mother’s birthday special, and it is absolutely the best surprise i could give!!! Really loved it soooo muchhh❤️❤️.The most important thing is I told them to deliver it by 20 june…and surely they did. I received my order on time with very beautiful packaging n product. It felt amazing shopping with them❤️❤️.I recommend everyone to order more n more from them because I would definitely do so🥳❤️!!",
+      "extracted_snippet": {
+        "original": "I’m really happy with their cooperation and work. I ordered a birthday canvas❤️and it was most beautiful than I expected it to be ,though I was astonished as I thought it would not be that beautiful. I really can’t put it in words…. How truly happy I am…i really wanted to make my mother’s birthday special, and it is absolutely the best surprise i could give!!! Really loved it soooo muchhh❤️❤️.The most important thing is I told them to deliver it by 20 june…and surely they did. I received my order on time with very beautiful packaging n product. It felt amazing shopping with them❤️❤️.I recommend everyone to order more n more from them because I would definitely do so🥳❤️!!"
+      },
+      "response": {
+        "date": "2 days ago",
+        "iso_date": "2025-06-25T07:37:49Z",
+        "iso_date_of_last_edit": "2025-06-25T07:37:49Z",
+        "snippet": "Your message truly touched our hearts! ❤️ We're so grateful you chose Harshhasthkala to be a part of your mom's special day. Knowing that the birthday canvas brought you more joy than expected means the world to us. 🌟 Your surprise, your happiness, and your kind words are exactly why we do what we do! 💛\nThank you for trusting us with your vision and timeline — we’re thrilled that everything reached you on time and wrapped in love. We can’t wait to create more magical moments for you in the future! 🥳✨",
+        "extracted_snippet": {
+          "original": "Your message truly touched our hearts! ❤️ We're so grateful you chose Harshhasthkala to be a part of your mom's special day. Knowing that the birthday canvas brought you more joy than expected means the world to us. 🌟 Your surprise, your happiness, and your kind words are exactly why we do what we do! 💛\nThank you for trusting us with your vision and timeline — we’re thrilled that everything reached you on time and wrapped in love. We can’t wait to create more magical moments for you in the future! 🥳✨"
+        }
+      }
+    },
+    {
+      "link": "https://www.google.com/maps/reviews/data=!4m8!14m7!1m6!2m5!1sCi9DQUlRQUNvZENodHljRjlvT2t4alJWcDNhSFpuYkVOUVREUktRelpXWkZKMU4zYxAB!2m1!1s0x0:0xb4b4ac4a517abb49!3m1!1s2@1:CAIQACodChtycF9oOkxjRVp3aHZnbENQTDRKQzZWZFJ1N3c%7C0cJfEYNJXVC%7C?hl=en-US",
+      "rating": 5.0,
+      "date": "a week ago",
+      "iso_date": "2025-06-18T12:41:07Z",
+      "iso_date_of_last_edit": "2025-06-18T12:41:07Z",
+      "images": [
+        "https://lh3.googleusercontent.com/geougc-cs/AB3l90DzVmZgJeA5a7mm5r_r8GMchNO_HbwnMv70Y5ect_axKKk6uSSxJarIco5jZmYmnqb3P0B3wtWgRR5_pJpmb6i81FaoIzlyUS4F5ADcifL6ejMgLF0HewDXloNspVhCN9SO4L80OLITCq-i",
+        "https://lh3.googleusercontent.com/geougc-cs/AB3l90A6byArYpR-2RvESshYJMnt11ap2vSrwtFl1zlsr5h7E2c9QC2gMYdz1TLMRjOCeKaGRcjp2v_Avb6EM1qU5f7ANajXeAzecgldsYeh2gxSIvyUGqmet-eurenNBFiR-cXR-CiSuUMPeeWH"
+      ],
+      "source": "Google",
+      "review_id": "Ci9DQUlRQUNvZENodHljRjlvT2t4alJWcDNhSFpuYkVOUVREUktRelpXWkZKMU4zYxAB",
+      "user": {
+        "name": "Sajal Chaturvedi",
+        "link": "https://www.google.com/maps/contrib/114302601705562417235?hl=en-US",
+        "contributor_id": "114302601705562417235",
+        "thumbnail": "https://lh3.googleusercontent.com/a/ACg8ocJ7dimhnDrNvcYObPkZ5_BWCcz_f16VKFzXx5aPx2Gt8L0pRw=s120-c-rp-mo-br100",
+        "local_guide": true,
+        "reviews": 1,
+        "photos": 2
+      },
+      "snippet": "I'm thrilled with my personalized white thermos from Harsh Hastkala! Exceptional quality, fantastic customization options, and prompt delivery.",
+      "extracted_snippet": {
+        "original": "I'm thrilled with my personalized white thermos from Harsh Hastkala! Exceptional quality, fantastic customization options, and prompt delivery."
+      },
+      "response": {
+        "date": "2 days ago",
+        "iso_date": "2025-06-25T07:39:01Z",
+        "iso_date_of_last_edit": "2025-06-25T07:39:01Z",
+        "snippet": "Thank you so much for your lovely feedback! 😊 We’re thrilled to hear you’re happy with your personalized white thermos. At Harshhasthkala, we take pride in delivering top-notch quality and thoughtful customization — and we’re so glad you loved it all! 💛✨",
+        "extracted_snippet": {
+          "original": "Thank you so much for your lovely feedback! 😊 We’re thrilled to hear you’re happy with your personalized white thermos. At Harshhasthkala, we take pride in delivering top-notch quality and thoughtful customization — and we’re so glad you loved it all! 💛✨"
+        }
+      }
+    },
+    {
+      "link": "https://www.google.com/maps/reviews/data=!4m8!14m7!1m6!2m5!1sChdDSUhNMG9nS0VKeTBnX1B2elBfV2tnRRAB!2m1!1s0x0:0xb4b4ac4a517abb49!3m1!1s2@1:CIHM0ogKEJy0g_PvzP_WkgE%7CCgsI2JWxwgYQ0JnmTA%7C?hl=en-US",
+      "rating": 5.0,
+      "date": "a week ago",
+      "iso_date": "2025-06-13T15:59:20Z",
+      "iso_date_of_last_edit": "2025-06-13T15:59:20Z",
+      "source": "Google",
+      "review_id": "ChdDSUhNMG9nS0VKeTBnX1B2elBfV2tnRRAB",
+      "user": {
+        "name": "riya dance thrills",
+        "link": "https://www.google.com/maps/contrib/110135726073193988421?hl=en-US",
+        "contributor_id": "110135726073193988421",
+        "thumbnail": "https://lh3.googleusercontent.com/a-/ALV-UjVrIW9Qnob-xS9Ra8WgnAkLsHaoxI5FsEcTjUT8FKOSt9eWbEQ5=s120-c-rp-mo-br100",
+        "reviews": 1,
+        "photos": 0
+      },
+      "snippet": "Really bohot bohot amazing gifts h i love it ❤️",
+      "extracted_snippet": {
+        "original": "Really bohot bohot amazing gifts h i love it ❤️"
+      },
+      "response": {
+        "date": "2 days ago",
+        "iso_date": "2025-06-25T07:39:47Z",
+        "iso_date_of_last_edit": "2025-06-25T07:39:47Z",
+        "snippet": "Your heartfelt words truly made our day! ❤️ Thank you so, so much! At Harshhasthkala, we’ll continue crafting amazing gifts just for you. Your love and support mean everything to us! 💛✨",
+        "extracted_snippet": {
+          "original": "Your heartfelt words truly made our day! ❤️ Thank you so, so much! At Harshhasthkala, we’ll continue crafting amazing gifts just for you. Your love and support mean everything to us! 💛✨"
+        }
+      }
+    },
+    {
+      "link": "https://www.google.com/maps/reviews/data=!4m8!14m7!1m6!2m5!1sChZDSUhNMG9nS0VMRGd4dmFJODh2eEZREAE!2m1!1s0x0:0xb4b4ac4a517abb49!3m1!1s2@1:CIHM0ogKELDgxvaI88vxFQ%7CCgwI0JfhwQYQsKWK0gI%7C?hl=en-US",
+      "rating": 5.0,
+      "date": "4 weeks ago",
+      "iso_date": "2025-05-29T11:58:08Z",
+      "iso_date_of_last_edit": "2025-05-29T11:58:08Z",
+      "source": "Google",
+      "review_id": "ChZDSUhNMG9nS0VMRGd4dmFJODh2eEZREAE",
+      "user": {
+        "name": "PURNIMA PURNIMA",
+        "link": "https://www.google.com/maps/contrib/105429949617620655104?hl=en-US",
+        "contributor_id": "105429949617620655104",
+        "thumbnail": "https://lh3.googleusercontent.com/a/ACg8ocKy73TLU4mBRMDIKsiDq_CsQ90l1aPNmsRnuV8JLAQu8p2o23k=s120-c-rp-mo-br100",
+        "reviews": 1,
+        "photos": 0
+      },
+      "snippet": "Bahut bahut aacha tha thankuu",
+      "extracted_snippet": {
+        "original": "Bahut bahut aacha tha thankuu",
+        "translated": "it was very good thank you"
+      },
+      "response": {
+        "date": "2 weeks ago",
+        "iso_date": "2025-06-09T12:08:22Z",
+        "iso_date_of_last_edit": "2025-06-09T12:08:22Z",
+        "snippet": "Thank you so much from the bottom of our hearts! 😊 We’re truly happy to hear that you loved it. At Harshhasthkala, your happiness means everything to us. Thanks again for your love and support! 💛✨",
+        "extracted_snippet": {
+          "original": "Thank you so much from the bottom of our hearts! 😊 We’re truly happy to hear that you loved it. At Harshhasthkala, your happiness means everything to us. Thanks again for your love and support! 💛✨"
+        }
+      }
+    },
+    {
+      "link": "https://www.google.com/maps/reviews/data=!4m8!14m7!1m6!2m5!1sChdDSUhNMG9nS0VMLWRuSi1heV8teTlBRRAB!2m1!1s0x0:0xb4b4ac4a517abb49!3m1!1s2@1:CIHM0ogKEL-dnJ-ay_-y9AE%7CCgsIndDgwQYQkJykPw%7C?hl=en",
+      "rating": 5.0,
+      "date": "4 weeks ago",
+      "iso_date": "2025-05-29T09:25:49Z",
+      "iso_date_of_last_edit": "2025-05-29T09:25:49Z",
+      "source": "Google",
+      "review_id": "ChdDSUhNMG9nS0VMLWRuSi1heV8teTlBRRAB",
+      "user": {
+        "name": "Akshaya N.S",
+        "link": "https://www.google.com/maps/contrib/112307263819930774387?hl=en",
+        "contributor_id": "112307263819930774387",
+        "thumbnail": "https://lh3.googleusercontent.com/a/ACg8ocIQejd1e3nn0Pm_v1wpSQkhKC_8G8BNtKkffifvzuLS3_fsTEo=s120-c-rp-mo-br100",
+        "local_guide": true,
+        "reviews": 3,
+        "photos": 0
+      },
+      "snippet": "the package deliver and it's looks so cutie and elegant manner thank you for implementing my opinion on it...🥰",
+      "extracted_snippet": {
+        "original": "the package deliver and it's looks so cutie and elegant manner thank you for implementing my opinion on it...🥰"
+      },
+      "response": {
+        "date": "2 weeks ago",
+        "iso_date": "2025-06-09T12:07:33Z",
+        "iso_date_of_last_edit": "2025-06-09T12:07:33Z",
+        "snippet": "Thank you so much! 🥰 We’re so happy to hear that you loved the elegant and cute packaging. It means a lot that you noticed the personal touch — your opinion truly matters to us! 💛✨ We're always here to bring your ideas to life at Harshhasthkala.",
+        "extracted_snippet": {
+          "original": "Thank you so much! 🥰 We’re so happy to hear that you loved the elegant and cute packaging. It means a lot that you noticed the personal touch — your opinion truly matters to us! 💛✨ We're always here to bring your ideas to life at Harshhasthkala."
+        }
+      }
+    },
+    {
+      "link": "https://www.google.com/maps/reviews/data=!4m8!14m7!1m6!2m5!1sChZDSUhNMG9nS0VJcXgyYWVTNGZmMExBEAE!2m1!1s0x0:0xb4b4ac4a517abb49!3m1!1s2@1:CIHM0ogKEIqx2aeS4ff0LA%7CCgwIxpu7wQYQoOGAxgI%7C?hl=en",
+      "rating": 5.0,
+      "date": "a month ago",
+      "iso_date": "2025-05-22T07:09:58Z",
+      "iso_date_of_last_edit": "2025-05-22T07:09:58Z",
+      "source": "Google",
+      "review_id": "ChZDSUhNMG9nS0VJcXgyYWVTNGZmMExBEAE",
+      "user": {
+        "name": "Arnav Singh",
+        "link": "https://www.google.com/maps/contrib/105314336889964837610?hl=en",
+        "contributor_id": "105314336889964837610",
+        "thumbnail": "https://lh3.googleusercontent.com/a-/ALV-UjXBCcDFrqK70mdj6S2E5S0AJe8S_H0BKTXL-OpBuYZ7fq-GjDY=s120-c-rp-mo-br100",
+        "local_guide": true,
+        "reviews": 2,
+        "photos": 0
+      },
+      "snippet": "I am really impressed",
+      "extracted_snippet": {
+        "original": "I am really impressed"
+      },
+      "response": {
+        "date": "a month ago",
+        "iso_date": "2025-05-23T06:34:48Z",
+        "iso_date_of_last_edit": "2025-05-23T06:34:48Z",
+        "snippet": "Thank you so much for your kind words! 😊 We're truly grateful for your support and so happy to know we impressed you. At Harshhasthkala, we put our heart into every detail — and your appreciation means the world to us! ",
+        "extracted_snippet": {
+          "original": "Thank you so much for your kind words! 😊 We're truly grateful for your support and so happy to know we impressed you. At Harshhasthkala, we put our heart into every detail — and your appreciation means the world to us! "
+        }
+      }
+    },
+    {
+      "link": "https://www.google.com/maps/reviews/data=!4m8!14m7!1m6!2m5!1sChZDSUhNMG9nS0VPakwwY09hMmJMV0NnEAE!2m1!1s0x0:0xb4b4ac4a517abb49!3m1!1s2@1:CIHM0ogKEOjL0cOa2bLWCg%7CCgwI2vOrwQYQsPOc8AE%7C?hl=en",
+      "rating": 5.0,
+      "date": "a month ago",
+      "iso_date": "2025-05-19T09:28:58Z",
+      "iso_date_of_last_edit": "2025-05-19T09:28:58Z",
+      "images": [
+        "https://lh3.googleusercontent.com/geougc-cs/AB3l90D7eO3TAPPUOtcLEHGUc9kIETqgONYz_tUdCjPCArHj6uYtM9J6rsAxmY3dDOlVmLs6QNTi_WAX819ZiK56KcYuww4F75hQytyNsccaD-oOJzG0RRdAyVgW4h9bkN8dNW4c3CtP"
+      ],
+      "source": "Google",
+      "review_id": "ChZDSUhNMG9nS0VPakwwY09hMmJMV0NnEAE",
+      "user": {
+        "name": "Shivam Dave",
+        "link": "https://www.google.com/maps/contrib/106405570533052195454?hl=en",
+        "contributor_id": "106405570533052195454",
+        "thumbnail": "https://lh3.googleusercontent.com/a/ACg8ocKr-2EsCevx6kTnkL3cWer5wZVrTCLYyDfSx5risZris9MNUA=s120-c-rp-mo-br100",
+        "local_guide": true,
+        "reviews": 5,
+        "photos": 3
+      },
+      "snippet": "Excellent product. I ordered a customised print bottle and they did it within a day. No questions asked no issues faced. And bottle is of good quality. They should put this print bottle as their main product on website.",
+      "extracted_snippet": {
+        "original": "Excellent product. I ordered a customised print bottle and they did it within a day. No questions asked no issues faced. And bottle is of good quality. They should put this print bottle as their main product on website."
+      },
+      "response": {
+        "date": "a month ago",
+        "iso_date": "2025-05-23T06:37:06Z",
+        "iso_date_of_last_edit": "2025-05-23T06:37:06Z",
+        "snippet": "Wow, thank you so much for your amazing feedback! 🌟 We're thrilled you loved the printed bottle and our speedy service! 🚀 Your suggestion to feature it as a main product on our website means a lot — we’ll definitely consider it. It’s customers like you who inspire us to keep creating with love! 💛 – Team Harshhasthkala",
+        "extracted_snippet": {
+          "original": "Wow, thank you so much for your amazing feedback! 🌟 We're thrilled you loved the printed bottle and our speedy service! 🚀 Your suggestion to feature it as a main product on our website means a lot — we’ll definitely consider it. It’s customers like you who inspire us to keep creating with love! 💛 – Team Harshhasthkala"
+        }
+      }
+    },
+    {
+      "link": "https://www.google.com/maps/reviews/data=!4m8!14m7!1m6!2m5!1sChdDSUhNMG9nS0VJam85NG1UcWJQYjJBRRAB!2m1!1s0x0:0xb4b4ac4a517abb49!3m1!1s2@1:CIHM0ogKEIjo94mTqbPb2AE%7CCgsIm_anwQYQiN-GWQ%7C?hl=en",
+      "rating": 4.0,
+      "date": "a month ago",
+      "iso_date": "2025-05-18T15:22:03Z",
+      "iso_date_of_last_edit": "2025-05-18T15:22:03Z",
+      "source": "Google",
+      "review_id": "ChdDSUhNMG9nS0VJam85NG1UcWJQYjJBRRAB",
+      "user": {
+        "name": "Gunusohan",
+        "link": "https://www.google.com/maps/contrib/101708953186997905035?hl=en",
+        "contributor_id": "101708953186997905035",
+        "thumbnail": "https://lh3.googleusercontent.com/a/ACg8ocI8SYhdgfV-fpixrivjepsVDKtqmRt34lmDbXd4dg9fZrp7zw=s120-c-rp-mo-br100",
+        "reviews": 1,
+        "photos": 0
+      },
+      "snippet": "I love the images. The qualities also very good in the picture is also clear and the price is Also, range, love ❤️🫶🏻",
+      "extracted_snippet": {
+        "original": "I love the images. The qualities also very good in the picture is also clear and the price is Also, range, love ❤️🫶🏻"
+      },
+      "response": {
+        "date": "a month ago",
+        "iso_date": "2025-05-23T06:38:38Z",
+        "iso_date_of_last_edit": "2025-05-23T06:39:01Z",
+        "snippet": "thank you so much for the love! ❤️🫶🏻 We're so glad you loved the images, quality, clarity, and pricing — your kind words truly made our day! At Harshhasthkala, we craft every piece with care and joy, just for amazing souls like you.😊✨",
+        "extracted_snippet": {
+          "original": "thank you so much for the love! ❤️🫶🏻 We're so glad you loved the images, quality, clarity, and pricing — your kind words truly made our day! At Harshhasthkala, we craft every piece with care and joy, just for amazing souls like you.😊✨"
+        }
+      }
+    },
+    {
+      "link": "https://www.google.com/maps/reviews/data=!4m8!14m7!1m6!2m5!1sChZDSUhNMG9nS0VJQ0FnTUNZeWRtTVFREAE!2m1!1s0x0:0xb4b4ac4a517abb49!3m1!1s2@1:CIHM0ogKEICAgMCYydmMQQ%7CCgwI0NThwAYQiJi6jwM%7C?hl=en",
+      "rating": 5.0,
+      "date": "a month ago",
+      "iso_date": "2025-05-05T07:35:44Z",
+      "iso_date_of_last_edit": "2025-05-05T07:35:44Z",
+      "source": "Google",
+      "review_id": "ChZDSUhNMG9nS0VJQ0FnTUNZeWRtTVFREAE",
+      "user": {
+        "name": "Sameeksha Jain",
+        "link": "https://www.google.com/maps/contrib/101791274065244904938?hl=en",
+        "contributor_id": "101791274065244904938",
+        "thumbnail": "https://lh3.googleusercontent.com/a/ACg8ocL1k0njGe9bgPR9KVCOzKQrBLm94NA9hjFtL9ZT9UygR8UaAg=s120-c-rp-mo-br100",
+        "local_guide": true,
+        "reviews": 1,
+        "photos": 0
+      },
+      "snippet": "Maine jab order diya une 2days me hi complete karke dispatch bhi kardiya aur itne safely bheja ab jab bhi mere ko iss type ka kuch bhi chaiye hoga jo harsh hasthkala pe available hoga mai surely harsh hasthkala se hi lungi . Thankyou so much Harsh Hasthkala 🤍✨",
+      "extracted_snippet": {
+        "original": "Maine jab order diya une 2days me hi complete karke dispatch bhi kardiya aur itne safely bheja ab jab bhi mere ko iss type ka kuch bhi chaiye hoga jo harsh hasthkala pe available hoga mai surely harsh hasthkala se hi lungi . Thankyou so much Harsh Hasthkala 🤍✨",
+        "translated": "When I placed the order, it was completed and dispatched within 2 days and it was sent safely. Now when I too, I would like to have something of this type which would be available at Harsh Handicraft, but I am sure it is long from Harsh Handicraft. Thankyou so much Harsh Hasthkala 🤍🏻"
+      },
+      "response": {
+        "date": "a month ago",
+        "iso_date": "2025-05-23T06:43:42Z",
+        "iso_date_of_last_edit": "2025-05-23T06:43:42Z",
+        "snippet": "Your lovely words truly made our day! 🤍✨ We're so glad your order was completed and delivered safely in just 2 days. At Harsh Hasthkala, we craft every product with love for amazing customers like you. Your trust means everything to us — we’ll always be here whenever you need something special! 💛🙏",
+        "extracted_snippet": {
+          "original": "Your lovely words truly made our day! 🤍✨ We're so glad your order was completed and delivered safely in just 2 days. At Harsh Hasthkala, we craft every product with love for amazing customers like you. Your trust means everything to us — we’ll always be here whenever you need something special! 💛🙏"
+        }
+      }
+    },
+    {
+      "link": "https://www.google.com/maps/reviews/data=!4m8!14m7!1m6!2m5!1sChZDSUhNMG9nS0VJQ0FnTURvb0xiZFd3EAE!2m1!1s0x0:0xb4b4ac4a517abb49!3m1!1s2@1:CIHM0ogKEICAgMDooLbdWw%7CCgsI6-mXwAYQ2LHFLw%7C?hl=en",
+      "rating": 5.0,
+      "date": "2 months ago",
+      "iso_date": "2025-04-21T07:34:03Z",
+      "iso_date_of_last_edit": "2025-04-21T07:34:03Z",
+      "images": [
+        "https://lh3.googleusercontent.com/geougc-cs/AB3l90AuwFNFBLVvdXUOCQaqh-59b8s1bCv1pZSyuwGhTa4ofojt-O54dSJi-cu0KZQJfP7-7XWtEpsGsKTd8SElq7__OSnPrO2beb3npg4p4t9-yr5ZM03zsWNgASF8gRelVvqCTheGQg",
+        "https://lh3.googleusercontent.com/geougc-cs/AB3l90BwO0MAHM1NgJ1wMUllzb7aTUti-rk63d-JShhUj4ummPQs2l9MyqJvURwzVlLq5_d7MzpZfbusoBH6UML0em79nTTiqQZW3U_LN1LjpZ44nuyp1BGXMUCRAH3Uzm_eniOHgAQ"
+      ],
+      "source": "Google",
+      "review_id": "ChZDSUhNMG9nS0VJQ0FnTURvb0xiZFd3EAE",
+      "user": {
+        "name": "Monika Joshi",
+        "link": "https://www.google.com/maps/contrib/111889832393780385788?hl=en",
+        "contributor_id": "111889832393780385788",
+        "thumbnail": "https://lh3.googleusercontent.com/a/ACg8ocLZ0bAULdxJVxJg6wPnhR1i1t-BPP4sx-o7VyGnStytJa-Ecp8=s120-c-rp-mo-br100",
+        "reviews": 1,
+        "photos": 2
+      },
+      "snippet": "I really liked the gifts really appreciating ❤️❤️these gifts made mind blowing",
+      "extracted_snippet": {
+        "original": "I really liked the gifts really appreciating ❤️❤️these gifts made mind blowing"
+      },
+      "response": {
+        "date": "a month ago",
+        "iso_date": "2025-05-23T06:44:40Z",
+        "iso_date_of_last_edit": "2025-05-23T06:44:40Z",
+        "snippet": "Thank you so much for your wonderful words! ❤️❤️ We’re thrilled to hear that our gifts made such a mind-blowing impression! Your appreciation truly motivates us to keep creating magic at Harshhasthkala. Can’t wait to surprise you again soon! 🎁✨",
+        "extracted_snippet": {
+          "original": "Thank you so much for your wonderful words! ❤️❤️ We’re thrilled to hear that our gifts made such a mind-blowing impression! Your appreciation truly motivates us to keep creating magic at Harshhasthkala. Can’t wait to surprise you again soon! 🎁✨"
+        }
+      }
+    },
+    {
+      "link": "https://www.google.com/maps/reviews/data=!4m8!14m7!1m6!2m5!1sChZDSUhNMG9nS0VJQ0FnTUNvM2ZhS0J3EAE!2m1!1s0x0:0xb4b4ac4a517abb49!3m1!1s2@1:CIHM0ogKEICAgMCo3faKBw%7CCgwI7rGNwAYQiOKDpwM%7C?hl=en",
+      "rating": 5.0,
+      "date": "2 months ago",
+      "iso_date": "2025-04-19T08:03:58Z",
+      "iso_date_of_last_edit": "2025-04-19T08:03:58Z",
+      "images": [
+        "https://lh3.googleusercontent.com/geougc-cs/AB3l90Cn6uRvDjylfqWsvcZgqb0z-F9wwFhB2zV9dMGRAQaQ4ZTiB2P1RLfiqUYUEryOMLGlOCgINR1SDz_CsHwzko3XgbURx8P84JH2TKsQmTdikwDwbp540kYzHJR-1mCDedqnJDiXDg"
+      ],
+      "source": "Google",
+      "review_id": "ChZDSUhNMG9nS0VJQ0FnTUNvM2ZhS0J3EAE",
+      "user": {
+        "name": "Suchismitapattanayak Suchismitapattanayak",
+        "link": "https://www.google.com/maps/contrib/112851567726650170741?hl=en",
+        "contributor_id": "112851567726650170741",
+        "thumbnail": "https://lh3.googleusercontent.com/a/ACg8ocKxF-1eHWSuIDd4VdTDC8ZRu53YKDt31_RZy7Nja__NQSNtgQ=s120-c-rp-mo-br100",
+        "reviews": 1,
+        "photos": 1
+      },
+      "snippet": "It's so thoughtful gift I am loving it 😍😍 it's amazing 💗💗",
+      "extracted_snippet": {
+        "original": "It's so thoughtful gift I am loving it 😍😍 it's amazing 💗💗"
+      },
+      "response": {
+        "date": "a month ago",
+        "iso_date": "2025-05-23T06:45:37Z",
+        "iso_date_of_last_edit": "2025-05-23T06:45:37Z",
+        "snippet": "Thank you so much! 😍💗 We’re delighted that you loved the thoughtful gift. At Harshhasthkala, every creation is made with love just for you! Can’t wait to bring you more amazing surprises soon! ✨🎁",
+        "extracted_snippet": {
+          "original": "Thank you so much! 😍💗 We’re delighted that you loved the thoughtful gift. At Harshhasthkala, every creation is made with love just for you! Can’t wait to bring you more amazing surprises soon! ✨🎁"
+        }
+      }
+    },
+    {
+      "link": "https://www.google.com/maps/reviews/data=!4m8!14m7!1m6!2m5!1sChdDSUhNMG9nS0VJQ0FnTUNvc1BDVW53RRAB!2m1!1s0x0:0xb4b4ac4a517abb49!3m1!1s2@1:CIHM0ogKEICAgMCosPCUnwE%7CCgsInIv0vwYQoMWcKg%7C?hl=en",
+      "rating": 5.0,
+      "date": "2 months ago",
+      "iso_date": "2025-04-14T12:54:52Z",
+      "iso_date_of_last_edit": "2025-04-14T12:54:52Z",
+      "source": "Google",
+      "review_id": "ChdDSUhNMG9nS0VJQ0FnTUNvc1BDVW53RRAB",
+      "user": {
+        "name": "Siddharth Shiv",
+        "link": "https://www.google.com/maps/contrib/106769541104775388222?hl=en",
+        "contributor_id": "106769541104775388222",
+        "thumbnail": "https://lh3.googleusercontent.com/a-/ALV-UjVxlrNhbTe6TvkPUeQFgAkYTcIuuRQCCKupSW_B65e-QaIwT-fK=s120-c-rp-mo-br100",
+        "reviews": 1,
+        "photos": 0
+      },
+      "snippet": "Fantastic product and innovative designs\nJust loved it",
+      "extracted_snippet": {
+        "original": "Fantastic product and innovative designs\nJust loved it"
+      },
+      "response": {
+        "date": "a month ago",
+        "iso_date": "2025-05-23T06:46:50Z",
+        "iso_date_of_last_edit": "2025-05-23T06:46:50Z",
+        "snippet": "Thank you so much for your wonderful feedback! 🌟 We’re glad you loved our innovative designs and products. At Harshhasthkala, creativity and quality go hand in hand to bring you the best. Looking forward to delighting you again soon! 💛",
+        "extracted_snippet": {
+          "original": "Thank you so much for your wonderful feedback! 🌟 We’re glad you loved our innovative designs and products. At Harshhasthkala, creativity and quality go hand in hand to bring you the best. Looking forward to delighting you again soon! 💛"
+        }
+      }
+    },
+    {
+      "link": "https://www.google.com/maps/reviews/data=!4m8!14m7!1m6!2m5!1sChZDSUhNMG9nS0VJQ0FnTURJOE9qaGFnEAE!2m1!1s0x0:0xb4b4ac4a517abb49!3m1!1s2@1:CIHM0ogKEICAgMDI8Ojhag%7CCgwIkePJvwYQqM7TkgM%7C?hl=en",
+      "rating": 5.0,
+      "date": "2 months ago",
+      "iso_date": "2025-04-06T12:20:33Z",
+      "iso_date_of_last_edit": "2025-04-06T12:20:33Z",
+      "source": "Google",
+      "review_id": "ChZDSUhNMG9nS0VJQ0FnTURJOE9qaGFnEAE",
+      "user": {
+        "name": "Ramar A",
+        "link": "https://www.google.com/maps/contrib/108520909535772320389?hl=en",
+        "contributor_id": "108520909535772320389",
+        "thumbnail": "https://lh3.googleusercontent.com/a-/ALV-UjV6oDncOPWjGHBLTT-6WmJ9PltN9n28kdMnOGC4E-WtetfVzcI=s120-c-rp-mo-br100",
+        "reviews": 1,
+        "photos": 0
+      },
+      "snippet": "Iam very happy to receive the order",
+      "extracted_snippet": {
+        "original": "Iam very happy to receive the order"
+      },
+      "response": {
+        "date": "a month ago",
+        "iso_date": "2025-05-23T06:48:14Z",
+        "iso_date_of_last_edit": "2025-05-23T06:48:14Z",
+        "snippet": "We’re so happy to hear that! 😊 Thank you for choosing Harshhasthkala. We hope your order brings you lots of joy, and we can’t wait to serve you again soon! 💛",
+        "extracted_snippet": {
+          "original": "We’re so happy to hear that! 😊 Thank you for choosing Harshhasthkala. We hope your order brings you lots of joy, and we can’t wait to serve you again soon! 💛"
+        }
+      }
+    },
+    {
+      "link": "https://www.google.com/maps/reviews/data=!4m8!14m7!1m6!2m5!1sChZDSUhNMG9nS0VJQ0FnTUN3NklLNUxnEAE!2m1!1s0x0:0xb4b4ac4a517abb49!3m1!1s2@1:CIHM0ogKEICAgMCw6IK5Lg%7CCgwIgNHavgYQyJLxpgE%7C?hl=en",
+      "rating": 5.0,
+      "date": "3 months ago",
+      "iso_date": "2025-03-16T10:31:28Z",
+      "iso_date_of_last_edit": "2025-03-16T10:31:28Z",
+      "images": [
+        "https://lh3.googleusercontent.com/geougc-cs/AB3l90BuBrVZosWeLKTj0hqXpUhZR75PPnLOw1s0dtVWx09ABL3rjePjVyQr4y3UhZsr7Emg7C0mt-kBPwuYMCpRbAeHg51Xmvet-_WcVJ2YB9Na_sMgbpM-sIXKPwZ1Sv8Y1ZLHmhjn2Q"
+      ],
+      "source": "Google",
+      "review_id": "ChZDSUhNMG9nS0VJQ0FnTUN3NklLNUxnEAE",
+      "user": {
+        "name": "Bharathi Bharathi",
+        "link": "https://www.google.com/maps/contrib/105692745348483371244?hl=en",
+        "contributor_id": "105692745348483371244",
+        "thumbnail": "https://lh3.googleusercontent.com/a/ACg8ocK2wtXO9M_P4zu_D3I-2yqChldcv3Ioy6qaEIdwwOhvcDei-w=s120-c-rp-mo-br100",
+        "reviews": 1,
+        "photos": 1
+      },
+      "snippet": "It's really nice 💗",
+      "extracted_snippet": {
+        "original": "It's really nice 💗"
+      },
+      "response": {
+        "date": "a month ago",
+        "iso_date": "2025-05-23T06:49:17Z",
+        "iso_date_of_last_edit": "2025-05-23T06:49:17Z",
+        "snippet": "Thank you so much! 💗 We’re glad you liked it! Your happiness means the world to us at Harshhasthkala. 😊✨",
+        "extracted_snippet": {
+          "original": "Thank you so much! 💗 We’re glad you liked it! Your happiness means the world to us at Harshhasthkala. 😊✨"
+        }
+      }
+    },
+    {
+      "link": "https://www.google.com/maps/reviews/data=!4m8!14m7!1m6!2m5!1sChdDSUhNMG9nS0VJQ0FnTURRZ09IM3RBRRAB!2m1!1s0x0:0xb4b4ac4a517abb49!3m1!1s2@1:CIHM0ogKEICAgMDQgOH3tAE%7CCgwI74uwvgYQiJn28AE%7C?hl=en",
+      "rating": 2.0,
+      "date": "3 months ago",
+      "iso_date": "2025-03-08T08:55:11Z",
+      "iso_date_of_last_edit": "2025-03-08T08:55:11Z",
+      "images": [
+        "https://lh3.googleusercontent.com/geougc-cs/AB3l90DO7D931sCgXJS0mkm6QBZYB__hCJh7B-bU5HIMZjDtjTH_RL5dYYLwG5h-U4yAqQTbzBM8risCm_YVhhY8z-fFdySI_IWQ5C7D9LtsfqnILUJkl-2sm-u60WI2abHyxtmSr8R0"
+      ],
+      "source": "Google",
+      "review_id": "ChdDSUhNMG9nS0VJQ0FnTURRZ09IM3RBRRAB",
+      "user": {
+        "name": "Subhashree Patra",
+        "link": "https://www.google.com/maps/contrib/102062140558321251295?hl=en",
+        "contributor_id": "102062140558321251295",
+        "thumbnail": "https://lh3.googleusercontent.com/a/ACg8ocL9KsfIppuDS5G4C2RnQJn-MKcaxpJ8iWXkpQm9liqmk-rRFQ=s120-c-rp-mo-br100",
+        "reviews": 1,
+        "photos": 1
+      },
+      "snippet": "Amazing hamper... Thank you 😊",
+      "extracted_snippet": {
+        "original": "Amazing hamper... Thank you 😊"
+      },
+      "response": {
+        "date": "a month ago",
+        "iso_date": "2025-05-23T06:50:04Z",
+        "iso_date_of_last_edit": "2025-05-23T06:50:04Z",
+        "snippet": "Thank you so much! 😊 We’re delighted you loved the hamper. Your happiness is what inspires us every day at Harshhasthkala! 💛✨",
+        "extracted_snippet": {
+          "original": "Thank you so much! 😊 We’re delighted you loved the hamper. Your happiness is what inspires us every day at Harshhasthkala! 💛✨"
+        }
+      }
+    },
+    {
+      "link": "https://www.google.com/maps/reviews/data=!4m8!14m7!1m6!2m5!1sChZDSUhNMG9nS0VJQ0FnTURBMmNDM0tBEAE!2m1!1s0x0:0xb4b4ac4a517abb49!3m1!1s2@1:CIHM0ogKEICAgMDA2cC3KA%7CCgsIv8ymvQYQiI3xdg%7C?hl=en",
+      "rating": 5.0,
+      "date": "4 months ago",
+      "iso_date": "2025-02-10T07:09:51Z",
+      "iso_date_of_last_edit": "2025-02-10T07:09:51Z",
+      "images": [
+        "https://lh3.googleusercontent.com/geougc-cs/AB3l90CFEKFGRQSrO3iyi5ViQ60AOsFXQx9o9v8VYsv1Jn2CQCxtJeIZD13bbA8T8z1nvAoq4tiuVbVC4i3XJXP2IQdzK7ArKJeut8ncFdqVe6j6O5D8yejbnm8KSvIhMy8VBRYglkRC1w"
+      ],
+      "source": "Google",
+      "review_id": "ChZDSUhNMG9nS0VJQ0FnTURBMmNDM0tBEAE",
+      "user": {
+        "name": "Basabdatta Khatua",
+        "link": "https://www.google.com/maps/contrib/112415016429327408644?hl=en",
+        "contributor_id": "112415016429327408644",
+        "thumbnail": "https://lh3.googleusercontent.com/a-/ALV-UjW0cyWm-WnfzkB0_s6zj_H3TSpABDBx2TWM2y18opvVOStxIkIdjg=s120-c-rp-mo-br100",
+        "local_guide": true,
+        "reviews": 2,
+        "photos": 2
+      },
+      "snippet": "Amazing experience ✨\nGreat for gifting friends, partner & family!",
+      "extracted_snippet": {
+        "original": "Amazing experience ✨\nGreat for gifting friends, partner & family!"
+      },
+      "response": {
+        "date": "a month ago",
+        "iso_date": "2025-05-23T06:51:31Z",
+        "iso_date_of_last_edit": "2025-05-23T06:51:31Z",
+        "snippet": "Thank you for sharing your amazing experience! ✨ We’re so happy our gifts could bring joy to your friends, partner, and family. Harshhasthkala is here to make every moment special! 💛🎁",
+        "extracted_snippet": {
+          "original": "Thank you for sharing your amazing experience! ✨ We’re so happy our gifts could bring joy to your friends, partner, and family. Harshhasthkala is here to make every moment special! 💛🎁"
+        }
+      }
+    },
+    {
+      "link": "https://www.google.com/maps/reviews/data=!4m8!14m7!1m6!2m5!1sChZDSUhNMG9nS0VJQ0FnTURBNUtxVVNBEAE!2m1!1s0x0:0xb4b4ac4a517abb49!3m1!1s2@1:CIHM0ogKEICAgMDA5KqUSA%7CCgsIypSWvQYQ8JfgKA%7C?hl=en",
+      "rating": 5.0,
+      "date": "4 months ago",
+      "iso_date": "2025-02-07T04:21:30Z",
+      "iso_date_of_last_edit": "2025-02-07T04:21:30Z",
+      "source": "Google",
+      "review_id": "ChZDSUhNMG9nS0VJQ0FnTURBNUtxVVNBEAE",
+      "user": {
+        "name": "ROSHNI",
+        "link": "https://www.google.com/maps/contrib/102248580179819165266?hl=en",
+        "contributor_id": "102248580179819165266",
+        "thumbnail": "https://lh3.googleusercontent.com/a-/ALV-UjXq58083zW8-GqHS4UKwYOc7cSX3Xm0c_HhpKV5o3hJgiGgItgfpA=s120-c-rp-mo-br100",
+        "local_guide": true,
+        "reviews": 6,
+        "photos": 7
+      },
+      "snippet": "Love it",
+      "extracted_snippet": {
+        "original": "Love it"
+      },
+      "response": {
+        "date": "a month ago",
+        "iso_date": "2025-05-23T06:52:25Z",
+        "iso_date_of_last_edit": "2025-05-23T06:52:25Z",
+        "snippet": "We’re so happy you love it! 💛 Thanks for choosing Harshhasthkala. 😊✨",
+        "extracted_snippet": {
+          "original": "We’re so happy you love it! 💛 Thanks for choosing Harshhasthkala. 😊✨"
+        }
+      }
+    },
+    {
+      "link": "https://www.google.com/maps/reviews/data=!4m8!14m7!1m6!2m5!1sChZDSUhNMG9nS0VJQ0FnTUNBX2FHNkpREAE!2m1!1s0x0:0xb4b4ac4a517abb49!3m1!1s2@1:CIHM0ogKEICAgMCA_aG6JQ%7CCgwIia-DvQYQkL2_1gI%7C?hl=en",
+      "rating": 5.0,
+      "date": "4 months ago",
+      "iso_date": "2025-02-03T14:49:45Z",
+      "iso_date_of_last_edit": "2025-02-03T14:49:45Z",
+      "source": "Google",
+      "review_id": "ChZDSUhNMG9nS0VJQ0FnTUNBX2FHNkpREAE",
+      "user": {
+        "name": "Debaswini Mohanta",
+        "link": "https://www.google.com/maps/contrib/114663610067363853924?hl=en",
+        "contributor_id": "114663610067363853924",
+        "thumbnail": "https://lh3.googleusercontent.com/a-/ALV-UjVv_u5TjX9AQtwLksOtD-_bZMsIPtZwL5hYuvWKLkkaaYWUBBiT=s120-c-rp-mo-br100",
+        "local_guide": true,
+        "reviews": 1,
+        "photos": 0
+      },
+      "snippet": "It's so beautiful 😍",
+      "extracted_snippet": {
+        "original": "It's so beautiful 😍"
+      },
+      "response": {
+        "date": "a month ago",
+        "iso_date": "2025-05-23T06:57:58Z",
+        "iso_date_of_last_edit": "2025-05-23T06:57:58Z",
+        "snippet": "Thank you so much! 😍 We’re thrilled you find it beautiful! Your happiness is our biggest reward at Harshhasthkala. 💛✨",
+        "extracted_snippet": {
+          "original": "Thank you so much! 😍 We’re thrilled you find it beautiful! Your happiness is our biggest reward at Harshhasthkala. 💛✨"
+        }
+      }
+    },
+    {
+      "link": "https://www.google.com/maps/reviews/data=!4m8!14m7!1m6!2m5!1sChZDSUhNMG9nS0VJQ0FnTUNBM1ppNEFREAE!2m1!1s0x0:0xb4b4ac4a517abb49!3m1!1s2@1:CIHM0ogKEICAgMCA3Zi4AQ%7CCgwI-8OCvQYQyP2hkwM%7C?hl=en",
+      "rating": 5.0,
+      "date": "4 months ago",
+      "iso_date": "2025-02-03T11:01:15Z",
+      "iso_date_of_last_edit": "2025-02-03T11:01:15Z",
+      "images": [
+        "https://lh3.googleusercontent.com/geougc-cs/AB3l90DsXgHQCHMoYD8RnQyJ3w5y3H7_2e2e7evH1ZYCo4M0OGtTayE75AfWjAT85dn0gCdIaMHioc70Z79SGJA4omsmOrL171brbQFVOBzJ0K9LxXXbshJaEoAnNVvWnDNP0OmInmvCkw"
+      ],
+      "source": "Google",
+      "review_id": "ChZDSUhNMG9nS0VJQ0FnTUNBM1ppNEFREAE",
+      "user": {
+        "name": "Muskan Singh",
+        "link": "https://www.google.com/maps/contrib/115680440720054488540?hl=en",
+        "contributor_id": "115680440720054488540",
+        "thumbnail": "https://lh3.googleusercontent.com/a-/ALV-UjVsbSXlbxr1ZgA616n6iNknLsVty7l3iTIbQ5GG_K1p2XOZg7A4=s120-c-rp-mo-br100",
+        "reviews": 1,
+        "photos": 1
+      },
+      "snippet": "Very pretty ...\nWorth it to buy ❤️",
+      "extracted_snippet": {
+        "original": "Very pretty ...\nWorth it to buy ❤️"
+      },
+      "response": {
+        "date": "a month ago",
+        "iso_date": "2025-05-23T06:58:40Z",
+        "iso_date_of_last_edit": "2025-05-23T06:58:40Z",
+        "snippet": "Thank you for your kind words! ❤️ We’re so happy to hear it was worth the buy. At Harshhasthkala, we aim to bring beauty and joy to every order! 💛✨",
+        "extracted_snippet": {
+          "original": "Thank you for your kind words! ❤️ We’re so happy to hear it was worth the buy. At Harshhasthkala, we aim to bring beauty and joy to every order! 💛✨"
+        }
+      }
+    },
+    {
+      "link": "https://www.google.com/maps/reviews/data=!4m8!14m7!1m6!2m5!1sChdDSUhNMG9nS0VJQ0FnTUNBbEpqWDZRRRAB!2m1!1s0x0:0xb4b4ac4a517abb49!3m1!1s2@1:CIHM0ogKEICAgMCAlJjX6QE%7CCgwI-PnpvAYQ8N-rhQE%7C?hl=en",
+      "rating": 5.0,
+      "date": "4 months ago",
+      "iso_date": "2025-01-29T19:09:44Z",
+      "iso_date_of_last_edit": "2025-01-29T19:09:44Z",
+      "source": "Google",
+      "review_id": "ChdDSUhNMG9nS0VJQ0FnTUNBbEpqWDZRRRAB",
+      "user": {
+        "name": "Ankit Singh",
+        "link": "https://www.google.com/maps/contrib/110593058788885608240?hl=en",
+        "contributor_id": "110593058788885608240",
+        "thumbnail": "https://lh3.googleusercontent.com/a/ACg8ocKi8MzvQrtbpyYbGeh5ozkH4QXeD2pimIpJa05ZquqLw023nA=s120-c-rp-mo-br100",
+        "local_guide": true,
+        "reviews": 1,
+        "photos": 0
+      },
+      "snippet": "Thank you harsh hasthkala for delivering my parcel on time. I was ordered an acrylic illustration for my girlfriend. You really saved my relationship. Agli baar delay kar dena. 😁😁",
+      "extracted_snippet": {
+        "original": "Thank you harsh hasthkala for delivering my parcel on time. I was ordered an acrylic illustration for my girlfriend. You really saved my relationship. Agli baar delay kar dena. 😁😁"
+      },
+      "response": {
+        "date": "a month ago",
+        "iso_date": "2025-05-23T07:00:14Z",
+        "iso_date_of_last_edit": "2025-05-23T07:00:14Z",
+        "snippet": "Thank you for trusting Harshhasthkala to be your relationship hero! 😄 We’re so glad the acrylic illustration arrived on time and saved the day. Don’t worry, next time we promise no delays — or we’ll be in trouble! 😁",
+        "extracted_snippet": {
+          "original": "Thank you for trusting Harshhasthkala to be your relationship hero! 😄 We’re so glad the acrylic illustration arrived on time and saved the day. Don’t worry, next time we promise no delays — or we’ll be in trouble! 😁"
+        }
+      }
+    },
+    {
+      "link": "https://www.google.com/maps/reviews/data=!4m8!14m7!1m6!2m5!1sChZDSUhNMG9nS0VJQ0FnSURfLTl1YldREAE!2m1!1s0x0:0xb4b4ac4a517abb49!3m1!1s2@1:CIHM0ogKEICAgID_-9ubWQ%7CCgsIhLTevAYQ6NylBg%7C?hl=en",
+      "rating": 5.0,
+      "date": "4 months ago",
+      "iso_date": "2025-01-27T14:36:52Z",
+      "iso_date_of_last_edit": "2025-01-27T14:36:52Z",
+      "source": "Google",
+      "review_id": "ChZDSUhNMG9nS0VJQ0FnSURfLTl1YldREAE",
+      "user": {
+        "name": "Priyanka Patil",
+        "link": "https://www.google.com/maps/contrib/112088803337621692128?hl=en",
+        "contributor_id": "112088803337621692128",
+        "thumbnail": "https://lh3.googleusercontent.com/a/ACg8ocKfOGjbAbFHlxb48Qv8plNm1npH4Txc3DZQoQXjbizQ_7GAmcg=s120-c-rp-mo-br100",
+        "local_guide": true,
+        "reviews": 8,
+        "photos": 3
+      },
+      "snippet": "Trust worthy...ans makes amazing product....so go for it",
+      "extracted_snippet": {
+        "original": "Trust worthy...ans makes amazing product....so go for it"
+      },
+      "response": {
+        "date": "a month ago",
+        "iso_date": "2025-05-23T07:02:28Z",
+        "iso_date_of_last_edit": "2025-05-23T07:02:28Z",
+        "snippet": "Thank you so much for your trust and wonderful recommendation! 🙌 At Harshhasthkala, we take pride in creating amazing products just for you. We’re so happy you’re part of our family! 💛",
+        "extracted_snippet": {
+          "original": "Thank you so much for your trust and wonderful recommendation! 🙌 At Harshhasthkala, we take pride in creating amazing products just for you. We’re so happy you’re part of our family! 💛"
+        }
+      }
+    },
+    {
+      "link": "https://www.google.com/maps/reviews/data=!4m8!14m7!1m6!2m5!1sChdDSUhNMG9nS0VJQ0FnSURfMjVhZW93RRAB!2m1!1s0x0:0xb4b4ac4a517abb49!3m1!1s2@1:CIHM0ogKEICAgID_25aeowE%7CCgwIwLzdvAYQ6NeK0gE%7C?hl=en",
+      "rating": 5.0,
+      "date": "4 months ago",
+      "iso_date": "2025-01-27T10:21:52Z",
+      "iso_date_of_last_edit": "2025-01-27T10:21:52Z",
+      "source": "Google",
+      "review_id": "ChdDSUhNMG9nS0VJQ0FnSURfMjVhZW93RRAB",
+      "user": {
+        "name": "Sneha Nadaniya",
+        "link": "https://www.google.com/maps/contrib/102418327800463935401?hl=en",
+        "contributor_id": "102418327800463935401",
+        "thumbnail": "https://lh3.googleusercontent.com/a/ACg8ocLBOgJOEAiFFP1MUxVtX7g3Bef-pEKaECvPBzFRusddGmVrTw=s120-c-rp-mo-br100",
+        "local_guide": true,
+        "reviews": 2,
+        "photos": 0
+      },
+      "snippet": "Quality bahut achhi hai very nice 👍",
+      "extracted_snippet": {
+        "original": "Quality bahut achhi hai very nice 👍",
+        "translated": "Quality is very good 👍"
+      },
+      "response": {
+        "date": "a month ago",
+        "iso_date": "2025-05-23T07:04:28Z",
+        "iso_date_of_last_edit": "2025-05-23T07:04:28Z",
+        "snippet": "Thank you so much! 😊 We’re glad you liked the quality. At Harshhasthkala, we always strive to deliver the very best to our customers! 👍💛",
+        "extracted_snippet": {
+          "original": "Thank you so much! 😊 We’re glad you liked the quality. At Harshhasthkala, we always strive to deliver the very best to our customers! 👍💛"
+        }
+      }
+    },
+    {
+      "link": "https://www.google.com/maps/reviews/data=!4m8!14m7!1m6!2m5!1sChZDSUhNMG9nS0VJQ0FnSURfbV9xY0NnEAE!2m1!1s0x0:0xb4b4ac4a517abb49!3m1!1s2@1:CIHM0ogKEICAgID_m_qcCg%7CCgsImJLdvAYQqJv9Zg%7C?hl=en",
+      "rating": 5.0,
+      "date": "5 months ago",
+      "iso_date": "2025-01-27T08:51:36Z",
+      "iso_date_of_last_edit": "2025-01-27T08:51:36Z",
+      "images": [
+        "https://lh3.googleusercontent.com/geougc-cs/AB3l90DAZPwjwMxZ6TroyB1-EWOl_4wuT61jwqAV1FGWZWj2U2qpRufYM5MAOmu_6j10dYX0F5mQtJl64BXwGHwNFznEJ0Vy6v_hmIB31v3wgzOjYA3NS3esJshuGASAKxBL9BC2D2CEOA"
+      ],
+      "source": "Google",
+      "review_id": "ChZDSUhNMG9nS0VJQ0FnSURfbV9xY0NnEAE",
+      "user": {
+        "name": "Khushi Gupta",
+        "link": "https://www.google.com/maps/contrib/107924530854645126815?hl=en",
+        "contributor_id": "107924530854645126815",
+        "thumbnail": "https://lh3.googleusercontent.com/a/ACg8ocLxMnRRnaP2rSI1AMOXLEj5q_MW1rjBR0md5_O6VZYjrrlhjw=s120-c-rp-mo-br100",
+        "reviews": 1,
+        "photos": 1
+      },
+      "snippet": "I really loved it, I have seen this in Instagram and I have ordered this product for my brother and sister in law ( for 2nd anniversary) they Loved it, thank you so much ❤️",
+      "extracted_snippet": {
+        "original": "I really loved it, I have seen this in Instagram and I have ordered this product for my brother and sister in law ( for 2nd anniversary) they Loved it, thank you so much ❤️"
+      },
+      "response": {
+        "date": "a month ago",
+        "iso_date": "2025-05-23T07:10:09Z",
+        "iso_date_of_last_edit": "2025-05-23T07:10:09Z",
+        "snippet": "Thank you so much for your love and support! ❤️ We’re thrilled to hear that your brother and sister-in-law loved their anniversary gift. It means the world to us that you found us through Instagram and trusted Harshhasthkala to be part of their special day. Looking forward to creating more memorable gifts for you! 💛✨",
+        "extracted_snippet": {
+          "original": "Thank you so much for your love and support! ❤️ We’re thrilled to hear that your brother and sister-in-law loved their anniversary gift. It means the world to us that you found us through Instagram and trusted Harshhasthkala to be part of their special day. Looking forward to creating more memorable gifts for you! 💛✨"
+        }
+      }
+    },
+    {
+      "link": "https://www.google.com/maps/reviews/data=!4m8!14m7!1m6!2m5!1sChZDSUhNMG9nS0VJQ0FnSURfdVpyRldnEAE!2m1!1s0x0:0xb4b4ac4a517abb49!3m1!1s2@1:CIHM0ogKEICAgID_uZrFWg%7CCgwIlbXTvAYQwP21iwI%7C?hl=en",
+      "rating": 5.0,
+      "date": "5 months ago",
+      "iso_date": "2025-01-25T12:35:33Z",
+      "iso_date_of_last_edit": "2025-01-25T12:35:33Z",
+      "source": "Google",
+      "review_id": "ChZDSUhNMG9nS0VJQ0FnSURfdVpyRldnEAE",
+      "user": {
+        "name": "Riya Gupta",
+        "link": "https://www.google.com/maps/contrib/103618266229446332988?hl=en",
+        "contributor_id": "103618266229446332988",
+        "thumbnail": "https://lh3.googleusercontent.com/a/ACg8ocIFk_aTkPZMFMk5CppR0GJwEUkndNR9osJ5W7epDcf1sEJbfQ=s120-c-rp-mo-br100",
+        "reviews": 1,
+        "photos": 0
+      },
+      "snippet": "I was searching for a unique gift for my fiance. But the wait was over when I saw Harsh's sir page. The items are very cute , subtle and unique. And the best part is we can customise the product as per our need, and he was so humble while editing. I received the product today, totally satisfied with the quality and everything. Thank you so much 🥂 keep it up 🧿 God bless 🤗",
+      "extracted_snippet": {
+        "original": "I was searching for a unique gift for my fiance. But the wait was over when I saw Harsh's sir page. The items are very cute , subtle and unique. And the best part is we can customise the product as per our need, and he was so humble while editing. I received the product today, totally satisfied with the quality and everything. Thank you so much 🥂 keep it up 🧿 God bless 🤗"
+      },
+      "response": {
+        "date": "a month ago",
+        "iso_date": "2025-05-23T07:10:52Z",
+        "iso_date_of_last_edit": "2025-05-23T07:10:52Z",
+        "snippet": "Reply:\nThank you so much for your heartfelt words! 🥂 We’re delighted that you found the perfect unique gift for your fiancé through Harsh Hasthkala. Customization with care and humility is what we truly believe in, and your satisfaction means everything to us. Wishing you both lots of happiness and blessings! 🧿🤗",
+        "extracted_snippet": {
+          "original": "Reply:\nThank you so much for your heartfelt words! 🥂 We’re delighted that you found the perfect unique gift for your fiancé through Harsh Hasthkala. Customization with care and humility is what we truly believe in, and your satisfaction means everything to us. Wishing you both lots of happiness and blessings! 🧿🤗"
+        }
+      }
+    }
+  ]
+}

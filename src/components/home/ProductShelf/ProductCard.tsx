@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
-import { Heart, Star } from "lucide-react";
+import { Star } from "lucide-react";
+import { ProductWishlistButton } from "@/features/wishlist/ProductWishlistButton";
 import type { Product } from "@/types";
 import { getDefaultCartVariant } from "@/features/cart";
 
@@ -66,13 +67,12 @@ export function ProductCard({
           </span>
         ) : null}
         <div className="touch-hover-controls absolute top-2 right-2 z-20 flex translate-x-2 flex-col gap-2 opacity-0 transition-all group-focus-within:translate-x-0 group-focus-within:opacity-100 group-hover:translate-x-0 group-hover:opacity-100 sm:top-3 sm:right-3">
-          <button
-            type="button"
-            aria-label={`Save ${product.name} to wishlist`}
+          <ProductWishlistButton
+            productId={product.productId || product._id}
+            name={product.name}
             className="center bg-surface text-foreground shadow-soft hover:text-primary size-11 rounded-full"
-          >
-            <Heart aria-hidden className="size-4" />
-          </button>
+            iconClassName="size-4"
+          />
         </div>
       </div>
       <div className="pt-4">

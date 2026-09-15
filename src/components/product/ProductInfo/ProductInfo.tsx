@@ -1,6 +1,6 @@
 "use client";
 
-import { Heart, Share2, Star } from "lucide-react";
+import { Star } from "lucide-react";
 import { useMemo, useState } from "react";
 import toast from "react-hot-toast";
 
@@ -26,6 +26,8 @@ import { Price } from "../Price/Price";
 import { StickyMobileCTA } from "../StickyMobileCTA/StickyMobileCTA";
 import { VariantSelector } from "../VariantSelector/VariantSelector";
 import { CustomizationInputs } from "../Customization/CustomizationInputs";
+import { ShareButton } from "../ShareButton/ShareButton";
+import { ProductWishlistButton } from "@/features/wishlist/ProductWishlistButton";
 
 export function ProductInfo({
   product,
@@ -184,12 +186,12 @@ export function ProductInfo({
           });
         }}
       />
-      <div className="mt-8 hidden gap-3 sm:flex lg:flex">
+      <div className="mt-8 flex gap-3">
         <button
           type="button"
           onClick={add}
           disabled={!canBuy || preparingImages}
-          className="button-base bg-foreground text-background hover:bg-foreground/90 h-14 flex-1 rounded-full text-sm disabled:opacity-40"
+          className="button-base bg-foreground text-background hover:bg-foreground/90 hidden h-14 flex-1 rounded-full text-sm disabled:opacity-40 sm:inline-flex"
         >
           {added
             ? "Added to bag"
@@ -197,22 +199,15 @@ export function ProductInfo({
               ? "Add to bag"
               : "Unavailable"}
         </button>
-        <button
-          type="button"
-          aria-label="Save to wishlist — coming soon"
-          title="Wishlist coming soon"
+        <ProductWishlistButton
+          productId={productId}
+          name={product.name}
           className="center border-border size-14 rounded-full border"
-        >
-          <Heart aria-hidden className="size-5" />
-        </button>
-        <button
-          type="button"
-          aria-label="Share — coming soon"
-          title="Sharing coming soon"
-          className="center border-border size-14 rounded-full border"
-        >
-          <Share2 aria-hidden className="size-5" />
-        </button>
+        />
+        <ShareButton
+          name={product.name}
+          shortDescription={product.shortDescription}
+        />
       </div>
       {product.tags.length ? (
         <ul aria-label="Product tags" className="mt-8 flex flex-wrap gap-2">
