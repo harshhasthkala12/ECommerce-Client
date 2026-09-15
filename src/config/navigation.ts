@@ -96,6 +96,7 @@ export const footerNavigation = [
     links: [
       { label: "Our story", href: "/about" },
       { label: "Journal", href: "/blog" },
+      { label: "Career with HHK", href: "/careers" },
       { label: "Terms & Conditions", href: "/policies/terms" },
     ],
   },

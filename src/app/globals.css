@@ -167,8 +167,8 @@
 @utility glass {
   border: 1px solid color-mix(in srgb, var(--border) 75%, transparent);
   background-color: color-mix(in srgb, var(--surface) 78%, transparent);
-  backdrop-filter: blur(0.875rem);
   -webkit-backdrop-filter: blur(0.875rem);
+  backdrop-filter: blur(0.875rem);
 }
 
 @utility center {
@@ -220,7 +220,7 @@
     outline-color: Highlight;
   }
   .glass {
-    backdrop-filter: none;
     -webkit-backdrop-filter: none;
+    backdrop-filter: none;
   }
 }

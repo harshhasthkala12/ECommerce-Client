@@ -1,0 +1,83 @@
+.viewport {
+  --testimonial-gap: var(--space-grid);
+
+  container-type: inline-size;
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  padding-block: 0.5rem;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.viewport::-webkit-scrollbar {
+  display: none;
+}
+
+.track {
+  display: flex;
+  width: max-content;
+  align-items: stretch;
+  animation: testimonial-marquee 35s linear infinite;
+  will-change: transform;
+}
+
+.group {
+  display: flex;
+  flex: none;
+  align-items: stretch;
+  gap: var(--testimonial-gap);
+  padding-inline-end: var(--testimonial-gap);
+}
+
+.card {
+  display: flex;
+  width: 100cqw;
+  min-width: 0;
+  flex: none;
+  flex-direction: column;
+}
+
+@container (min-width: 40rem) {
+  .card {
+    width: calc((100cqw - var(--testimonial-gap)) / 2);
+  }
+}
+
+@container (min-width: 64rem) {
+  .card {
+    width: calc((100cqw - (2 * var(--testimonial-gap))) / 3);
+  }
+}
+
+@keyframes testimonial-marquee {
+  from {
+    transform: translateX(0);
+  }
+
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .viewport:hover .track {
+    animation-play-state: paused;
+  }
+}
+
+.viewport:active .track,
+.viewport:focus .track {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .track {
+    animation: none;
+    transform: none;
+    will-change: auto;
+  }
+
+  .group[aria-hidden="true"] {
+    display: none;
+  }
+}
