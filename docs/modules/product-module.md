@@ -1,8 +1,10 @@
 # Product Module: Canonical Contract and Workflow
 
-> **Status:** Canonical Website Client reference<br>
+> **Status:** Historical Website Client reference; superseded for variant/cart/checkout behavior<br>
 > **Implementation audited:** 24 August 2026<br>
 > **Scope:** `website/client`
+
+> Read [the verified Product workflow audit](../frontend-product-workflow-audit.md) for the current implementation, migration, test results, and actual Orders contract. The historical descriptions below include earlier SKU-based Orders assumptions and selector/persistence behavior that do not describe the current workflow.
 
 This document describes the Product module as it is implemented in the Website Client. It is a contract reference, not a proposal. Where an upstream system is mentioned, this document describes only the boundary visible to this repository.
 
@@ -145,7 +147,7 @@ The implementation in `src/types/product.ts` is:
 ```ts
 export interface Product {
   _id: string;
-  productId?: string;
+  productId: string;
   name: string;
   slug: string;
   shortDescription?: string;
@@ -170,7 +172,7 @@ export interface Product {
 | Field              | Type                   | Required | Description                                                                                                      |
 | ------------------ | ---------------------- | :------: | ---------------------------------------------------------------------------------------------------------------- |
 | `_id`              | `string`               |   Yes    | MongoDB identifier. Required for a valid Product, React keys, and related-product lookup.                        |
-| `productId`        | `string`               |    No    | Stable public/cross-system identifier when supplied. Cart and customization identity use `productId              |     | _id`. |
+| `productId`        | `string`               |   Yes    | Stable public/cross-system identifier. Cart and customization identity prefer this identifier.                   |
 | `name`             | `string`               |   Yes    | Display name and SEO-title fallback.                                                                             |
 | `slug`             | `string`               |   Yes    | URL-safe detail-route identifier used at `/products/{slug}`.                                                     |
 | `shortDescription` | `string`               |    No    | Product summary and metadata-description fallback.                                                               |
@@ -220,9 +222,9 @@ A selected variant image that is absent from `images` is inserted into the galle
 interface ProductVariant {
   _id?: string;
   sku: string;
-  name?: string;
+  name: string;
   attributes: Record<string, string>;
-  price: number;
+  price?: number;
   imageUrl?: string;
   isActive: boolean;
 }
@@ -232,9 +234,9 @@ interface ProductVariant {
 | ------------ | ------------------------ | :------: | --------------------------------------------------------------------------- |
 | `_id`        | `string`                 |    No    | Optional variant database identifier; not used for selection/cart identity. |
 | `sku`        | `string`                 |   Yes    | Variant identity stored in drafts, cart lines, and checkout requests.       |
-| `name`       | `string`                 |    No    | Optional display snapshot retained in the cart.                             |
+| `name`       | `string`                 |   Yes    | Variant display name returned by the public API.                            |
 | `attributes` | `Record<string, string>` |   Yes    | Dynamic option key/value pairs, such as `{ "size": "8 X 6" }`.              |
-| `price`      | `number`                 |   Yes    | Price used after this variant is selected.                                  |
+| `price`      | `number`                 |    No    | Variant price; falls back to Product `pricing` when absent.                  |
 | `imageUrl`   | `string`                 |    No    | Optional image selected with the variant.                                   |
 | `isActive`   | `boolean`                |   Yes    | Only active variants may be selected or added.                              |
 
@@ -277,12 +279,12 @@ The TypeScript name is `ProductSeo`:
 interface ProductSeo {
   title?: string;
   description?: string;
-  keywords?: string[];
+  keywords: string[];
   canonicalUrl?: string;
 }
 ```
 
-The object is required on Product; every member is optional. Title falls back to `product.name`, description to `product.shortDescription`, and keywords to `product.tags` when the keywords array is absent or empty. `canonicalUrl` creates a canonical alternate only when present.
+The object is required on Product; `keywords` is a required array and the other members are optional. Title falls back to `product.name`, description to `product.shortDescription`, and keywords to `product.tags` when the keywords array is empty. `canonicalUrl` creates a canonical alternate only when present.
 
 ### ProductRating
 
@@ -393,20 +395,20 @@ Despite the endpoint/service parameter name `productId`, `RelatedProducts` passe
 - **URL:** `/products/featured`
 - **Method:** `GET`
 - **Query:** `limit?`
-- **Response data:** `PaginatedResponse<Product>`
+- **Response data:** `Product[]`
 - **Purpose:** featured home shelf and application prefetch
 
-Its response has the same `data.products` and `data.pagination` shape as Product List, not a bare array.
+Its response has `Product[]` directly inside the shared envelope's `data`, with no pagination. The homepage and prefetch both send `limit=8` and share a query key.
 
 ### New arrivals
 
 - **URL:** `/products/new-arrivals`
 - **Method:** `GET`
 - **Query:** `limit?`
-- **Response data:** `PaginatedResponse<Product>`
+- **Response data:** `Product[]`
 - **Purpose:** new-arrival home shelf and application prefetch
 
-This endpoint is part of the implemented Product service even though it was not listed in the requested examples.
+Its response has `Product[]` directly inside the shared envelope's `data`, with no pagination. The homepage and prefetch both send `limit=8` and share a query key.
 
 ### Search
 
@@ -428,7 +430,7 @@ There is no `/search` API endpoint. The page trims the term, limits it to 100 ch
 
 Category is expressed by the encoded path slug, so this request does not include a category query parameter.
 
-Response shapes differ because a list needs pagination metadata, a detail request identifies exactly one resource, and related products are a bounded contextual collection for which this client does not paginate. Featured and new-arrival APIs nevertheless use the paginated list contract because that is what the Website Server returns.
+Catalog and category lists include pagination metadata. Featured, new-arrival, and related endpoints return bounded Product arrays inside the shared response envelope.
 
 ## 6. API service layer
 
@@ -449,9 +451,9 @@ The response interceptor converts transport/server failures to the local `ApiErr
 
 Each endpoint has its own generic response type because payloads genuinely differ:
 
-- list, featured, new arrivals, and category products: `ApiResponse<PaginatedResponse<Product>>`
+- list and category products: `ApiResponse<PaginatedResponse<Product>>`
 - detail: `ApiResponse<Product>`
-- related: `ApiResponse<Product[]>`
+- featured, new arrivals, and related: `ApiResponse<Product[]>`
 
 This typing prevents consumers from accidentally treating a bare array as a page or skipping the `products` wrapper on paginated endpoints.
 
@@ -844,7 +846,7 @@ This document was produced by auditing the implementation areas listed below.
 ### Audit conclusions
 
 - The canonical Product type is consumed directly; Product services do not reshape it.
-- List-like endpoints are not uniform: catalog/featured/new/category results are paginated, detail is one Product, and related is a bare Product array inside the shared envelope.
+- List-like endpoints are not uniform: catalog/category results are paginated, detail is one Product, and featured/new/related are Product arrays inside the shared envelope.
 - Search is a mode of `/products`, not a separate API.
 - Image `position`, active variant state, server customization capabilities, and `productId || _id` identity are the central cross-layer rules.
 - Product detail uses server fetching and metadata, with a focused client island for gallery, variants, drafts, and cart interaction.

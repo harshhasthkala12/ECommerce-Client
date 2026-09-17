@@ -22,6 +22,8 @@ export const products = {
 
 export const categories = {
   all: () => categoriesRoot,
+  list: <TFilters extends object>(filters: TFilters) =>
+    [...categoriesRoot, "list", filters] as const,
   tree: () => [...categoriesRoot, "tree"] as const,
   detail: (slug: string) => [...categoriesRoot, "detail", slug] as const,
   children: (slug: string) => [...categoriesRoot, "children", slug] as const,

@@ -2,7 +2,7 @@ import { createSlice, type PayloadAction } from "@reduxjs/toolkit";
 
 import type { CartItem } from "@/types";
 
-export const CART_MAX_QUANTITY = 99;
+export const CART_MAX_QUANTITY = 100;
 
 export interface CartState {
   items: CartItem[];
@@ -12,8 +12,8 @@ export interface CartState {
 const initialState: CartState = { items: [], hydrated: false };
 
 export const getCartItemKey = (
-  item: Pick<CartItem, "productId" | "variantSku" | "id">,
-) => item.id ?? `${item.productId}::${item.variantSku ?? ""}`;
+  item: Pick<CartItem, "productId" | "variantSku">,
+) => `${item.productId}::${item.variantSku ?? ""}`;
 
 const clampQuantity = (quantity: number) =>
   Math.min(CART_MAX_QUANTITY, Math.max(1, Math.trunc(quantity)));
@@ -94,6 +94,26 @@ const cartSlice = createSlice({
     clearCart(state) {
       state.items = [];
     },
+    completeCheckout(state, action: PayloadAction<CartItem[]>) {
+      const ordered = new Map(
+        action.payload.map((item) => [getCartItemKey(item), item]),
+      );
+      state.items = state.items.filter((item) => {
+        const submitted = ordered.get(getCartItemKey(item));
+        if (!submitted) return true;
+        const current = item.customization ?? {};
+        const custom = submitted.customization ?? {};
+        if (
+          current.text !== custom.text ||
+          current.spotifyLink !== custom.spotifyLink ||
+          JSON.stringify(current.images ?? []) !==
+            JSON.stringify(custom.images ?? [])
+        )
+          return true;
+        item.quantity -= submitted.quantity;
+        return item.quantity > 0;
+      });
+    },
     hydrateCart(state, action: PayloadAction<CartItem[]>) {
       state.items = action.payload;
       state.hydrated = true;
@@ -107,6 +127,7 @@ const cartSlice = createSlice({
 export const {
   addItem,
   clearCart,
+  completeCheckout,
   decrementQuantity,
   hydrateCart,
   incrementQuantity,
@@ -116,7 +137,3 @@ export const {
   updateQuantity,
 } = cartSlice.actions;
 export const cartReducer = cartSlice.reducer;
-
-// Compatibility aliases for pre-cart-system imports.
-export const addCartLine = addItem;
-export const setCartItems = setCart;

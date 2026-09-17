@@ -1,9 +1,32 @@
-"use client";
+import type { Metadata } from "next";
+import { Fraunces, Work_Sans } from "next/font/google";
+import { Mail, Phone, MapPin, ArrowRight, HelpCircle } from "lucide-react";
+import FAQAccordion from "./FAQAccordion";
 
-import React, { useState } from "react";
-import { HelpCircle, Heart, ChevronDown } from "lucide-react";
+const fraunces = Fraunces({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-fraunces",
+});
 
-const faqData = [
+const workSans = Work_Sans({
+  subsets: ["latin"],
+  weight: ["400", "500", "600"],
+  variable: "--font-work-sans",
+});
+
+export const metadata: Metadata = {
+  title: "FAQs | Harsh Hasthkala",
+  description:
+    "Answers to common questions about Harsh Hasthkala — our gifts, customization, ordering, shipping and returns.",
+};
+
+type FaqItem = {
+  question: string;
+  answer: string;
+};
+
+const FAQ_DATA: FaqItem[] = [
   {
     question: "What is HarshHasthkala?",
     answer:
@@ -22,7 +45,7 @@ const faqData = [
   {
     question: "How do I place an order?",
     answer:
-      "You can easily place an order on our website [https://harshhasthkala.com/](https://harshhasthkala.com/). Browse our selection of gifts, choose the ones you like, and add them to your cart. Then, proceed to checkout and enter your shipping information.",
+      "You can easily place an order on our website https://harshhasthkala.com/. Browse our selection of gifts, choose the ones you like, and add them to your cart. Then, proceed to checkout and enter your shipping information.",
   },
   {
     question: "What are your shipping rates?",
@@ -51,132 +74,82 @@ const faqData = [
   {
     question: "How can I contact you?",
     answer:
-      "You can contact us by email at [harshhasthkala@gmail.com](mailto\\:harshhasthkala@gmail.com) or by phone at 7470675398.",
+      "You can contact us by email at harshhasthkala@gmail.com or by phone at 7470675398.",
   },
 ];
 
-const FAQPage = () => {
-  const [activeIndex, setActiveIndex] = useState<number | null>(null);
-
-  const handleToggle = (index: number) => {
-    setActiveIndex(activeIndex === index ? null : index);
-  };
-
+export default function FAQPage() {
   return (
-    <div className="min-h-screen bg-white py-16 px-4">
-      <div className="max-w-5xl mx-auto">
+    <div
+      className={`${fraunces.variable} ${workSans.variable} min-h-screen bg-[#FBF3E9] text-[#2B1F1B]`}
+    >
+      <style>{`
+        .font-serif-brand { font-family: var(--font-fraunces), serif; }
+        .font-sans-brand { font-family: var(--font-work-sans), sans-serif; }
+      `}</style>
 
-        {/* Header Section */}
-        <div className="text-center mb-12">
-          <div className="flex items-center justify-center mb-5">
-            <HelpCircle
-              size={42}
-              className="text-[#bd1818] mr-4"
-            />
-
-            <h1 className="font-serif font-bold text-4xl md:text-5xl text-[#bd1818]">
-              FAQs – Frequently Asked Questions
-            </h1>
+      <div className="font-sans-brand">
+        {/* Hero */}
+        <section className="max-w-4xl mx-auto px-6 lg:px-10 pt-16 pb-14 text-center">
+          <div className="inline-flex items-center gap-2 rounded-full border border-[#8C333A]/25 bg-[#F3DCD2]/60 px-3.5 py-1.5 text-sm text-[#732A30] mb-7">
+            <HelpCircle size={14} className="text-[#8C333A]" />
+            Frequently asked questions
           </div>
-        </div>
-
-        {/* FAQ Section */}
-        <div className="space-y-5">
-          {faqData.map((faq, index) => (
-            <div
-              key={index}
-              className="bg-[#FFE5E5] rounded-lg shadow-lg overflow-hidden"
-            >
-              <button
-                type="button"
-                onClick={() => handleToggle(index)}
-                className="w-full flex items-center justify-between text-left p-6 cursor-pointer"
-                aria-expanded={activeIndex === index}
-              >
-                <span className="font-serif font-bold text-xl text-[#bd1818] pr-4">
-                  {faq.question}
-                </span>
-
-                <ChevronDown
-                  size={28}
-                  className={`shrink-0 text-[#bd1818] transition-transform duration-300 ${
-                    activeIndex === index
-                      ? "rotate-180"
-                      : "rotate-0"
-                  }`}
-                />
-              </button>
-
-              {activeIndex === index && (
-                <div className="px-6 pb-6">
-                  <div className="border-t border-[#bd1818]/20 pt-5">
-                    <p className="text-lg leading-relaxed text-gray-800">
-                      {faq.question === "How do I place an order?" ? (
-                        <>
-                          You can easily place an order on our website{" "}
-                          <a
-                            href="https://harshhasthkala.com/"
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="text-[#bd1818] font-semibold hover:underline"
-                          >
-                            https://harshhasthkala.com/
-                          </a>
-                          . Browse our selection of gifts, choose the ones you
-                          like, and add them to your cart. Then, proceed to
-                          checkout and enter your shipping information.
-                        </>
-                      ) : faq.question === "How can I contact you?" ? (
-                        <>
-                          You can contact us by email at{" "}
-                          <a
-                            href="mailto:harshhasthkala@gmail.com"
-                            className="text-[#bd1818] font-semibold hover:underline"
-                          >
-                            harshhasthkala@gmail.com
-                          </a>{" "}
-                          or by phone at{" "}
-                          <a
-                            href="tel:7470675398"
-                            className="text-[#bd1818] font-semibold hover:underline"
-                          >
-                            7470675398
-                          </a>
-                          .
-                        </>
-                      ) : (
-                        faq.answer
-                      )}
-                    </p>
-                  </div>
-                </div>
-              )}
-            </div>
-          ))}
-        </div>
-
-        {/* Closing Section */}
-        <div className="text-center mt-16">
-          <p className="text-lg text-gray-700 mb-8">
-            We hope this FAQ page has answered your questions. If you have any
-            other queries, feel free to contact us.
+          <h1 className="font-serif-brand text-[2.5rem] leading-[1.1] sm:text-5xl sm:leading-[1.08] font-semibold tracking-tight mb-6">
+            Questions, answered.
+          </h1>
+          <p className="text-[17px] leading-relaxed text-[#2B1F1B]/75 max-w-xl mx-auto">
+            Everything you need to know about ordering, customizing and
+            receiving your Harsh Hasthkala gifts. Can't find what you're
+            looking for? Reach out and we'll help directly.
           </p>
+        </section>
 
-          <div className="flex items-center justify-center">
-            <Heart
-              size={40}
-              className="text-[#bd1818] mr-4"
-            />
+        {/* FAQ list */}
+        <section className="max-w-3xl mx-auto px-6 lg:px-10 pb-20">
+          <FAQAccordion items={FAQ_DATA} />
+        </section>
 
-            <h4 className="font-serif font-bold text-3xl text-[#bd1818] shadow-text">
-              Spread the Love, One Gift at a Time
-            </h4>
+        {/* CTA / contact */}
+        <section className="bg-[#2B1F1B] text-[#FBF3E9]">
+          <div className="max-w-6xl mx-auto px-6 lg:px-10 py-20 text-center">
+            <h2 className="font-serif-brand text-3xl sm:text-4xl font-semibold mb-4">
+              Still have a question?
+            </h2>
+            <p className="text-[#FBF3E9]/70 max-w-md mx-auto mb-10">
+              Write to us or call — we're happy to help you find the right
+              gift.
+            </p>
+            <div className="flex flex-wrap justify-center gap-6 text-sm mb-10">
+              <a
+                href="mailto:harshhasthkala@gmail.com"
+                className="inline-flex items-center gap-2 hover:text-[#A9824C] transition-colors"
+              >
+                <Mail size={16} />
+                harshhasthkala@gmail.com
+              </a>
+              <a
+                href="tel:+917470675398"
+                className="inline-flex items-center gap-2 hover:text-[#A9824C] transition-colors"
+              >
+                <Phone size={16} />
+                +91 74706 75398
+              </a>
+              <span className="inline-flex items-center gap-2 text-[#FBF3E9]/70">
+                <MapPin size={16} />
+                1137, Sanjeevani Nagar, Jabalpur, MP
+              </span>
+            </div>
+            <a
+              href="https://harshhasthkala.com/"
+              className="inline-flex items-center gap-2 rounded-full bg-[#8C333A] text-[#FBF3E9] px-6 py-3 text-[15px] font-medium hover:bg-[#732A30] transition-colors"
+            >
+              Visit the shop
+              <ArrowRight size={16} />
+            </a>
           </div>
-        </div>
-
+        </section>
       </div>
     </div>
   );
-};
-
-export default FAQPage;
+}

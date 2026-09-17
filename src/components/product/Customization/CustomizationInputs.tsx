@@ -1,25 +1,30 @@
 "use client";
 
-import { useEffect, useRef, useState, type ChangeEvent } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type ChangeEvent,
+  type Dispatch,
+  type SetStateAction,
+} from "react";
 import type { ProductCustomization } from "@/types";
 import type { StoredProductCustomization } from "@/features/products";
-import { isSpotifyLink, writeProductCustomization } from "@/features/products";
+import { isSpotifyLink } from "@/features/products";
 import { CustomizationImage } from "./CustomizationImage";
 
 const MESSAGE_LIMIT = 250;
 
 export function CustomizationInputs({
-  productId,
   enabled,
   value,
   onChange,
   onReset,
   onPreparingChange,
 }: {
-  productId: string;
   enabled: ProductCustomization;
   value: StoredProductCustomization;
-  onChange: (value: StoredProductCustomization) => void;
+  onChange: Dispatch<SetStateAction<StoredProductCustomization>>;
   onReset: () => void;
   onPreparingChange: (preparing: boolean) => void;
 }) {
@@ -27,18 +32,25 @@ export function CustomizationInputs({
   const [reading, setReading] = useState(false);
   const [pendingFiles, setPendingFiles] = useState<File[]>([]);
   const readingRef = useRef(false);
-  const latest = useRef(value);
+  const mounted = useRef(true);
   useEffect(() => {
-    latest.current = value;
-  }, [value]);
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
   // Keep async file reads from overwriting edits to text or Spotify fields.
   const update = (patch: Partial<StoredProductCustomization>) =>
-    onChange({ ...value, ...patch });
+    onChange((current) => ({ ...current, ...patch }));
   if (!enabled.text && !enabled.images && !enabled.spotifyLink) return null;
   const selectImage = async (event: ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(event.target.files ?? []);
     event.target.value = "";
     if (!files.length || readingRef.current) return;
+    if (files.some((file) => file.size > 20 * 1024 * 1024)) {
+      setImageError("Each image must be 20 MB or smaller.");
+      return;
+    }
     if (
       files.some(
         (file) =>
@@ -75,23 +87,25 @@ export function CustomizationInputs({
             }),
         ),
       );
-      const next = {
-        ...latest.current,
-        images: [...new Set([...latest.current.images, ...images])],
-      };
-      writeProductCustomization(productId, next);
-      onChange(next);
+      if (!mounted.current) return;
+      onChange((current) => ({
+        ...current,
+        images: [...new Set([...current.images, ...images])],
+      }));
     } catch (error) {
+      if (!mounted.current) return;
       setImageError(
         error instanceof Error
           ? error.message
           : "Images could not be saved. Try smaller files.",
       );
     } finally {
-      readingRef.current = false;
-      setReading(false);
-      setPendingFiles([]);
-      onPreparingChange(false);
+      if (mounted.current) {
+        readingRef.current = false;
+        setReading(false);
+        setPendingFiles([]);
+        onPreparingChange(false);
+      }
     }
   };
   const invalidSpotify = Boolean(

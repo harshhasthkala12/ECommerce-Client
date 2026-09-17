@@ -14,6 +14,8 @@ import {
 import { parseCatalogQuery } from "@/lib/catalog-query";
 import { ApiError } from "@/services/api/errors";
 import { categoryService } from "@/services/category";
+import { CategoryGrid } from "@/components/category";
+import { categoryHref } from "@/lib/category";
 
 type CategoryPageProps = {
   params: Promise<{ slug: string }>;
@@ -68,15 +70,17 @@ export default async function CategoryPage({
     filters,
     sort,
   } = parseCatalogQuery(raw, false);
-  const [childrenResponse, productsResponse] = await Promise.all([
-    categoryService.getCategoryChildren(slug),
-    categoryService.getCategoryProducts(slug, productParams),
-  ]);
-  const children = childrenResponse.data;
-  const products = productsResponse.data.data.products;
-  const pagination = productsResponse.data.data.pagination;
+  const productsResponse =
+    category.level === 0
+      ? await categoryService.getCategoryProducts(slug, productParams)
+      : null;
+  const childrenResponse =
+    category.level > 0 ? await categoryService.getCategoryChildren(slug) : null;
+  const children = childrenResponse?.data ?? [];
+  const products = productsResponse?.data.data.products ?? [];
+  const pagination = productsResponse?.data.data.pagination;
   const total = category.productCount;
-  const basePath = `/categories/${category.slug}`;
+  const basePath = categoryHref(category.slug);
 
   return (
     <main className="container-wrapper pb-24 sm:pb-32">
@@ -145,17 +149,21 @@ export default async function CategoryPage({
             </p>
           ) : null}
           <a
-            href="#products"
+            href={category.level === 0 ? "#products" : "#child-categories"}
             className="text-foreground decoration-border mt-7 inline-flex min-h-11 items-center gap-2 text-sm font-semibold underline underline-offset-4"
           >
-            Shop the collection <ArrowUpRight aria-hidden className="size-4" />
+            {category.level === 0
+              ? "Shop the collection"
+              : "Explore collections"}
+            <ArrowUpRight aria-hidden className="size-4" />
           </a>
         </div>
       </header>
 
-      {children.length ? (
+      {category.level > 0 ? (
         <section
-          className="border-border border-b py-10 sm:py-12"
+          id="child-categories"
+          className="scroll-mt-28 pt-14 sm:pt-20"
           aria-labelledby="child-categories-title"
         >
           <h2
@@ -164,70 +172,79 @@ export default async function CategoryPage({
           >
             Explore within
           </h2>
-          <div className="-mx-4 mt-6 flex snap-x gap-3 overflow-x-auto px-4 pb-2 sm:mx-0 sm:grid sm:grid-cols-2 sm:px-0 lg:grid-cols-4">
-            {children.map((child) => (
-              <Link
-                key={child.id}
-                href={`/categories/${child.slug}`}
-                className="border-border hover:border-primary/35 hover:bg-muted flex min-h-20 min-w-[72vw] snap-start items-center justify-between rounded-xl border px-5 transition-colors sm:min-w-0"
-              >
-                <span className="font-medium">{child.name}</span>
-                <ArrowUpRight aria-hidden className="size-4" />
-              </Link>
-            ))}
+          <div className="mt-8">
+            {children.length ? (
+              <CategoryGrid categories={children} />
+            ) : (
+              <div className="border-border bg-muted rounded-xl border px-6 py-12 text-center">
+                <p className="font-display text-2xl">
+                  No collections are available within this category yet.
+                </p>
+                <Link
+                  href="/categories"
+                  className="button-base border-border bg-surface mt-5 border"
+                >
+                  Browse all categories
+                </Link>
+              </div>
+            )}
           </div>
         </section>
       ) : null}
 
-      <section
-        id="products"
-        className="scroll-mt-28 pt-14 sm:pt-20"
-        aria-labelledby="products-title"
-      >
-        <div className="mb-10 flex items-end justify-between gap-5">
-          <div>
-            {Number.isFinite(total) ? (
-              <p className="text-muted-foreground text-xs font-medium tracking-[0.14em] uppercase">
-                {total} {total === 1 ? "Product" : "Products"}
-              </p>
-            ) : null}
-            <h2
-              id="products-title"
-              className="font-display mt-3 text-3xl sm:text-4xl"
-            >
-              Shop {category.name}
-            </h2>
+      {category.level === 0 ? (
+        <section
+          id="products"
+          className="scroll-mt-28 pt-14 sm:pt-20"
+          aria-labelledby="products-title"
+        >
+          <div className="mb-10 flex items-end justify-between gap-5">
+            <div>
+              {Number.isFinite(total) ? (
+                <p className="text-muted-foreground text-xs font-medium tracking-[0.14em] uppercase">
+                  {total} {total === 1 ? "Product" : "Products"}
+                </p>
+              ) : null}
+              <h2
+                id="products-title"
+                className="font-display mt-3 text-3xl sm:text-4xl"
+              >
+                Shop {category.name}
+              </h2>
+            </div>
+            <div className="hidden lg:block">
+              <SortSelect value={sort} />
+            </div>
           </div>
-          <div className="hidden lg:block">
-            <SortSelect value={sort} />
-          </div>
-        </div>
-        <div className="mb-8 flex gap-3 lg:hidden">
-          <ProductFilters
-            key={JSON.stringify(filters)}
-            initialValues={filters}
-            showCategory={false}
-          />
-          <SortSelect value={sort} />
-        </div>
-        <div className="grid gap-10 lg:grid-cols-[16rem_minmax(0,1fr)] lg:gap-10 xl:gap-14">
-          <div className="hidden lg:block">
+          <div className="mb-8 flex gap-3 lg:hidden">
             <ProductFilters
               key={JSON.stringify(filters)}
               initialValues={filters}
               showCategory={false}
             />
+            <SortSelect value={sort} />
           </div>
-          <div>
-            <ProductGrid products={products} clearHref={basePath} />
-            <CatalogPagination
-              basePath={basePath}
-              searchParams={raw}
-              pagination={pagination}
-            />
+          <div className="grid gap-10 lg:grid-cols-[16rem_minmax(0,1fr)] lg:gap-10 xl:gap-14">
+            <div className="hidden lg:block">
+              <ProductFilters
+                key={JSON.stringify(filters)}
+                initialValues={filters}
+                showCategory={false}
+              />
+            </div>
+            <div>
+              <ProductGrid products={products} clearHref={basePath} />
+              {pagination ? (
+                <CatalogPagination
+                  basePath={basePath}
+                  searchParams={raw}
+                  pagination={pagination}
+                />
+              ) : null}
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
+      ) : null}
     </main>
   );
 }

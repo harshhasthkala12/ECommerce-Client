@@ -12,16 +12,17 @@ import {
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   accountNavigationItems,
-  navigationItems,
   type NavigationItem,
 } from "@/config/navigation";
 import { useAuthStatus } from "@/features/auth/store/auth-hooks";
 import { BrandLogo } from "../BrandLogo";
 import { Search } from "../Search/Search";
+import { useCategoryNavigation } from "@/hooks/category";
 
 type MobileMenuProps = { open: boolean; onClose: () => void };
 
 export function MobileMenu({ open, onClose }: MobileMenuProps) {
+  const navigationItems = useCategoryNavigation();
   const panelRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
   const backRef = useRef<HTMLButtonElement>(null);

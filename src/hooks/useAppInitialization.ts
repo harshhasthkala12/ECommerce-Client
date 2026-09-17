@@ -25,7 +25,7 @@ export interface AppInitializationState {
   error: Error | null;
 }
 
-const commonProductParams = {};
+const commonProductParams = { limit: 8 };
 
 export function useAppInitialization(): AppInitializationState {
   const queryClient = useQueryClient();
@@ -49,16 +49,18 @@ export function useAppInitialization(): AppInitializationState {
           queryFn: ({ signal }) =>
             apiClient
               .get<ApiResponse<BackendHealth>>(ENDPOINTS.HEALTH, { signal })
-              
+
               .then(({ data }) => data),
         });
 
         await Promise.all([
-          queryClient.prefetchQuery({
-            queryKey: categories.all(),
-            queryFn: ({ signal }) =>
-              categoryService.getCategories({ signal }),
-          }),
+          ...[0, 1].map((level) =>
+            queryClient.prefetchQuery({
+              queryKey: categories.list({ level }),
+              queryFn: ({ signal }) =>
+                categoryService.getCategories({ level }, { signal }),
+            }),
+          ),
           queryClient.prefetchQuery({
             queryKey: categories.tree(),
             queryFn: ({ signal }) =>

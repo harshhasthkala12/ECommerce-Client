@@ -1,8 +1,4 @@
-const currency = new Intl.NumberFormat("en-IN", {
-  style: "currency",
-  currency: "INR",
-  maximumFractionDigits: 0,
-});
+import { productCurrency as currency } from "@/lib/product";
 
 export function Price({ price }: { price: number }) {
   return (

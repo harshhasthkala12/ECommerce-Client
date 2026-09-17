@@ -46,11 +46,25 @@ async function intercept({ requestId, request }) {
   const url = new URL(request.url);
   const storage = url.hostname === "firebasestorage.googleapis.com";
   const order = url.pathname.endsWith("/orders");
-  if (!storage && !order) return call("Fetch.continueRequest", { requestId });
+  const catalog = url.pathname === "/products/test-custom-gift";
+  if (!storage && !order && !catalog)
+    return call("Fetch.continueRequest", { requestId });
   let status = 200;
   let body = {};
   if (request.method !== "OPTIONS") {
-    if (storage) {
+    if (catalog) {
+      body = {
+        success: true,
+        data: {
+          _id: "507f1f77bcf86cd799439011",
+          productId: "checkout-test-product",
+          pricing: 100,
+          variants: [],
+          isAvailable: true,
+          customization: { text: true, images: true, spotifyLink: true },
+        },
+      };
+    } else if (storage) {
       const bucket = url.pathname.match(/\/b\/([^/]+)/)?.[1] ?? "test";
       const name =
         url.searchParams.get("name") ??
@@ -141,7 +155,6 @@ async function until(expression, label) {
 const png =
   "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a1ioAAAAASUVORK5CYII=";
 const fixture = {
-  id: "checkout-test-line",
   productId: "checkout-test-product",
   quantity: 1,
   product: { name: "Test custom gift", slug: "test-custom-gift", price: 100 },
@@ -169,6 +182,8 @@ try {
     if (!sessionStorage.getItem('checkout-test-seeded')) {
       localStorage.setItem('hhk-cart', JSON.stringify({version:1,items:[${JSON.stringify(fixture)}]}));
       localStorage.setItem('hhk-order-access-token', 'original-guest-token');
+      localStorage.setItem('product-customization-checkout-test-product', JSON.stringify({text:'Happy Birthday',images:[],spotifyLink:'',selectedVariantSku:''}));
+      localStorage.setItem('product-customization-orphan', JSON.stringify({text:'Old unused draft'}));
       sessionStorage.setItem('checkout-test-seeded','true');
     }
     window.previewURLs = new Set();
@@ -208,7 +223,7 @@ try {
   assert.equal(requests.length, 0);
   assert.equal(uploads, 0);
   await evaluate(`(() => {
-    const shipping = {fullName:'Test Buyer',phone:'9876543210',email:'',addressLine1:'Test address',addressLine2:'',city:'Delhi',state:'Delhi',postalCode:'110001',country:'IN',landmark:''};
+    const shipping = {fullName:'Test Buyer',phone:'+919876543210',email:'',addressLine1:'Test address',addressLine2:'',city:'Delhi',state:'Delhi',postalCode:'110001',country:'IN',landmark:''};
     const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set;
     for (const [key,value] of Object.entries(shipping)) {
       const input = document.querySelector('[name="shipping.'+key+'"]');
@@ -266,12 +281,33 @@ try {
     requests[0].payload.items[0].customization.text,
     "Happy Birthday",
   );
+  assert.equal(
+    requests[0].payload.items[0].productId,
+    "507f1f77bcf86cd799439011",
+  );
+  assert.equal("variantSku" in requests[0].payload.items[0], false);
   assert.ok(
     requests[0].payload.items[0].customization.images.every((url) =>
       url.startsWith("https://firebasestorage.googleapis.com/"),
     ),
   );
   orderFails = false;
+  await call("Page.reload");
+  await until(
+    `document.body.textContent.includes('Happy Birthday')`,
+    "cart survives failed-order reload",
+  );
+  await evaluate(
+    `Array.from(document.querySelectorAll('button')).find(el=>el.textContent.trim()==='Checkout').click()`,
+  );
+  await until(
+    `document.querySelector('[aria-labelledby="checkout-title"]')?.parentElement.getAttribute('aria-hidden') === 'false'`,
+    "checkout reopened after reload",
+  );
+  await evaluate(`(() => {
+    const shipping={fullName:'Test Buyer',phone:'+919876543210',email:'',addressLine1:'Test address',addressLine2:'',city:'Delhi',state:'Delhi',postalCode:'110001',country:'IN',landmark:''};
+    for(const [key,value] of Object.entries(shipping)){const input=document.querySelector('[name="shipping.'+key+'"]');Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(input,value);input.dispatchEvent(new Event('input',{bubbles:true}));input.dispatchEvent(new Event('change',{bubbles:true}));}
+  })()`);
   await evaluate(
     `(() => { const form=document.querySelector('input[name="shipping.fullName"]').form; for(let i=0;i<3;i++) form.dispatchEvent(new Event('submit',{bubbles:true,cancelable:true})); })()`,
   );
@@ -302,6 +338,20 @@ try {
   assert.equal(
     await evaluate(`localStorage.getItem('hhk-order-access-token')`),
     "saved-guest-token",
+  );
+  assert.equal(
+    await evaluate(`localStorage.getItem('hhk-order-submission')`),
+    null,
+  );
+  assert.equal(
+    await evaluate(
+      `localStorage.getItem('product-customization-checkout-test-product')`,
+    ),
+    null,
+  );
+  assert.equal(
+    await evaluate(`localStorage.getItem('product-customization-orphan')`),
+    null,
   );
   await until(
     `window.previewURLs.size === 0`,

@@ -1,7 +1,7 @@
 "use client";
 
 import { Star } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useMemo, useState, type Dispatch, type SetStateAction } from "react";
 import toast from "react-hot-toast";
 
 import {
@@ -28,6 +28,7 @@ import { VariantSelector } from "../VariantSelector/VariantSelector";
 import { CustomizationInputs } from "../Customization/CustomizationInputs";
 import { ShareButton } from "../ShareButton/ShareButton";
 import { ProductWishlistButton } from "@/features/wishlist/ProductWishlistButton";
+import { getProductPrice } from "@/lib/product";
 
 export function ProductInfo({
   product,
@@ -35,23 +36,29 @@ export function ProductInfo({
   onVariantChange,
   customization,
   onCustomizationChange,
+  ready,
+  preparingImages,
+  onPreparingChange,
 }: {
   product: Product;
   selectedVariant?: ProductVariant;
   onVariantChange: (variant: ProductVariant) => void;
   customization: StoredProductCustomization;
-  onCustomizationChange: (value: StoredProductCustomization) => void;
+  onCustomizationChange: Dispatch<SetStateAction<StoredProductCustomization>>;
+  ready: boolean;
+  preparingImages: boolean;
+  onPreparingChange: (preparing: boolean) => void;
 }) {
   const dispatch = useAppDispatch();
   const cart = useAppSelector(selectCartState);
   const [added, setAdded] = useState(false);
-  const [preparingImages, setPreparingImages] = useState(false);
 
-  const price = selectedVariant?.price ?? product.pricing;
+  const price = getProductPrice(product, selectedVariant);
   const needsVariant = product.variants.length > 0;
   const productId = product.productId || product._id;
 
   const canBuy =
+    ready &&
     product.isAvailable &&
     (!needsVariant || Boolean(selectedVariant?.isActive));
 
@@ -62,7 +69,7 @@ export function ProductInfo({
   );
 
   const add = () => {
-    if (preparingImages) return;
+    if (preparingImages || !ready) return;
     if (
       product.customization.spotifyLink &&
       customization.spotifyLink.trim() &&
@@ -173,17 +180,16 @@ export function ProductInfo({
         </p>
       ) : null}
       <CustomizationInputs
-        productId={productId}
         enabled={product.customization}
         value={customization}
         onChange={onCustomizationChange}
-        onPreparingChange={setPreparingImages}
+        onPreparingChange={onPreparingChange}
         onReset={() => {
-          clearProductCustomization(productId);
           onCustomizationChange({
             ...emptyProductCustomization,
             selectedVariantSku: selectedVariant?.sku ?? "",
           });
+          clearProductCustomization(productId);
         }}
       />
       <div className="mt-8 flex gap-3">

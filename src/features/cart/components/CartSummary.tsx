@@ -4,12 +4,7 @@ import Link from "next/link";
 import { useAppDispatch, useAppSelector } from "@/hooks";
 import { setActiveModal } from "@/features/ui";
 import { selectCartSavings, selectCartSubtotal } from "../store/cart-selectors";
-
-const currency = new Intl.NumberFormat("en-IN", {
-  style: "currency",
-  currency: "INR",
-  maximumFractionDigits: 0,
-});
+import { productCurrency as currency } from "@/lib/product";
 
 export function CartSummary({
   drawer = false,
@@ -49,7 +44,7 @@ export function CartSummary({
         ) : null}
       </dl>
       <p className="text-muted-foreground mt-4 text-xs">
-        Shipping and taxes are calculated at checkout.
+        Shipping is calculated at checkout.
       </p>
       {drawer ? (
         <div className="mt-5 grid gap-2">

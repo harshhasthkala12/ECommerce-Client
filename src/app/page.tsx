@@ -8,7 +8,6 @@ import {
   OccasionCollections,
   PersonalizedBanner,
   Testimonials,
-  WhyChooseUs,
 } from "@/components/home";
 
 export const metadata: Metadata = {
@@ -24,7 +23,6 @@ export default function Home() {
       <FeaturedCategories />
       <BrandStory />
       <FeaturedProducts />
-      <WhyChooseUs />
       <PersonalizedBanner />
       <NewArrivals />
       <OccasionCollections />

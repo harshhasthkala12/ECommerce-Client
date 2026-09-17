@@ -13,23 +13,14 @@ import type {
   PaginatedResponse,
 } from "@/types";
 
-function serializeIdentifier(value: unknown): string {
-  if (value == null) return "";
-  try {
-    const id = String(value);
-    return id === "[object Object]" ? "" : id;
-  } catch {
-    return "";
-  }
-}
-
 function normalizeCategory(category: BackendCategory): Category {
-  const { _id, parent, ancestors, ...fields } = category;
+  const { _id, parent, children, productCount, ...fields } = category;
   return {
     ...fields,
-    id: serializeIdentifier(_id),
-    parentId: parent == null ? null : serializeIdentifier(parent),
-    ancestorIds: ancestors.map(serializeIdentifier).filter(Boolean),
+    id: _id,
+    parent: parent ?? null,
+    children: children ?? [],
+    productCount: productCount ?? 0,
   };
 }
 
@@ -54,12 +45,15 @@ export interface CategoryProductParams {
   available?: boolean;
 }
 
+export interface CategoryListParams {
+  level?: number;
+}
+
 export const categoryService = {
-  getCategories(
-    options: RequestOptions = {},
-  ) {
+  getCategories(params: CategoryListParams = {}, options: RequestOptions = {}) {
     return apiClient
       .get<ApiResponse<BackendCategory[]>>(ENDPOINTS.CATEGORIES, {
+        params,
         signal: options.signal,
       })
       .then(({ data }): ApiResponse<Category[]> => ({
@@ -68,10 +62,7 @@ export const categoryService = {
       }));
   },
 
-  getCategoryBySlug(
-    slug: string,
-    options: RequestOptions = {},
-  ) {
+  getCategoryBySlug(slug: string, options: RequestOptions = {}) {
     return apiClient
       .get<ApiResponse<BackendCategory>>(ENDPOINTS.CATEGORY_BY_SLUG(slug), {
         signal: options.signal,
@@ -93,10 +84,7 @@ export const categoryService = {
       }));
   },
 
-  getCategoryChildren(
-    slug: string,
-    options: RequestOptions = {},
-  ) {
+  getCategoryChildren(slug: string, options: RequestOptions = {}) {
     return apiClient
       .get<ApiResponse<BackendCategory[]>>(ENDPOINTS.CATEGORY_CHILDREN(slug), {
         signal: options.signal,
@@ -113,11 +101,11 @@ export const categoryService = {
     options: RequestOptions = {},
   ) {
     return apiClient.get<ApiResponse<PaginatedResponse<Product>>>(
-        ENDPOINTS.CATEGORY_PRODUCTS(slug),
-        {
+      ENDPOINTS.CATEGORY_PRODUCTS(slug),
+      {
         params,
         signal: options.signal,
-        },
-      );
+      },
+    );
   },
 };

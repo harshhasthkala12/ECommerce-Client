@@ -15,6 +15,7 @@ import {
   Music2,
   type LucideIcon,
 } from "lucide-react";
+import { FaLinkedinIn } from "react-icons/fa";
 
 const fraunces = Fraunces({
   subsets: ["latin"],
@@ -199,9 +200,8 @@ export default function CareerPage() {
               return (
                 <div
                   key={tag.label}
-                  className={`absolute ${tag.top} ${tag.rotate} ${
-                    i % 2 === 0 ? "left-[8%]" : "right-[8%]"
-                  } w-52`}
+                  className={`absolute ${tag.top} ${tag.rotate} ${i % 2 === 0 ? "left-[8%]" : "right-[8%]"
+                    } w-52`}
                 >
                   <div className="relative bg-[#F3DCD2] border border-[#8C333A]/20 rounded-md px-5 py-4 shadow-[0_10px_24px_-12px_rgba(43,31,27,0.35)]">
                     <span className="absolute -top-2 left-5 w-3.5 h-3.5 rounded-full bg-[#FBF3E9] border border-[#2B1F1B]/25" />
@@ -251,10 +251,21 @@ export default function CareerPage() {
           <h2 className="font-serif-brand text-3xl sm:text-4xl font-semibold mb-3">
             Open positions
           </h2>
-          <p className="text-[#2B1F1B]/70 max-w-xl mb-12">
+          <p className="text-[#2B1F1B]/70 max-w-xl mb-6">
             Every role below works out of our Jabalpur studio. Don't see a
             fit? Write to us anyway — we're growing quickly.
           </p>
+
+          <a
+            href="https://www.linkedin.com/company/harsh-hasthkala/"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-2 rounded-full border border-[#8C333A]/25 bg-[#F3DCD2]/60 px-5 py-3 text-[15px] font-medium text-[#732A30] hover:bg-[#8C333A] hover:text-[#FBF3E9] transition-colors mb-10"
+          >
+            <FaLinkedinIn size={18} />
+            See more job openings on LinkedIn
+            <ArrowRight size={16} />
+          </a>
 
           <div className="divide-y divide-[#2B1F1B]/10 border-t border-b border-[#2B1F1B]/10">
             {ROLES.map((role) => (

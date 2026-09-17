@@ -1,9 +1,8 @@
-export { BrandStory } from "./BrandStory/BrandStory";
-export { FeaturedCategories } from "./FeaturedCategories/FeaturedCategories";
-export { FeaturedProducts } from "./FeaturedProducts/FeaturedProducts";
 export { Hero } from "./Hero/Hero";
+export { FeaturedCategories } from "./FeaturedCategories/FeaturedCategories";
+export { BrandStory } from "./BrandStory/BrandStory";
+export { FeaturedProducts } from "./FeaturedProducts/FeaturedProducts";
+export { PersonalizedBanner } from "./PersonalizedBanner/PersonalizedBanner";
 export { NewArrivals } from "./NewArrivals/NewArrivals";
 export { OccasionCollections } from "./OccasionCollections/OccasionCollections";
-export { PersonalizedBanner } from "./PersonalizedBanner/PersonalizedBanner";
 export { Testimonials } from "./Testimonials/Testimonials";
-export { WhyChooseUs } from "./WhyChooseUs/WhyChooseUs";

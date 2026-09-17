@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { homeImages } from "../content";
+import { categoryHref } from "@/lib/category";
 
 export function PersonalizedBanner() {
   return (
@@ -30,7 +31,7 @@ export function PersonalizedBanner() {
             together by hand.
           </p>
           <Link
-            href="/products?category=personalized"
+            href={categoryHref("personalized")}
             className="button-base bg-surface text-foreground hover:bg-background mt-8 w-full self-start px-6 min-[390px]:w-auto"
           >
             Create your gift <ArrowRight aria-hidden className="size-4" />

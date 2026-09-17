@@ -1,9 +1,27 @@
 import type { CartItem, Product, ProductVariant } from "@/types";
-import { sortProductImages } from "@/types/product";
+import {
+  getProductImage,
+  getProductPrice,
+  getSelectableVariants,
+  isProductPrice,
+  PRODUCT_IMAGE_PLACEHOLDER,
+} from "@/lib/product";
 import type { StoredProductCustomization } from "@/features/products";
 
 export function getDefaultCartVariant(product: Product) {
-  return product.variants.find((variant) => variant.isActive);
+  return getSelectableVariants(product.variants)[0];
+}
+
+export function getCartItemPrice(item: CartItem) {
+  return item.selectedVariant?.price ?? item.product.price;
+}
+
+export function getCartItemImage(item: CartItem) {
+  return (
+    item.selectedVariant?.imageUrl ||
+    item.product.image ||
+    PRODUCT_IMAGE_PLACEHOLDER
+  );
 }
 
 export function createCartItem(
@@ -12,7 +30,12 @@ export function createCartItem(
   customization?: StoredProductCustomization,
 ): CartItem | null {
   const needsVariant = product.variants.length > 0;
-  const price = selectedVariant?.price ?? product.pricing;
+  const variant = selectedVariant
+    ? getSelectableVariants(product.variants).find(
+        (candidate) => candidate.sku === selectedVariant.sku,
+      )
+    : undefined;
+  const price = getProductPrice(product, variant);
   const productId = product.productId || product._id;
 
   if (!product._id) {
@@ -38,7 +61,7 @@ export function createCartItem(
       );
     return null;
   }
-  if (needsVariant && !selectedVariant?.isActive) {
+  if ((selectedVariant && !variant) || (needsVariant && !variant)) {
     if (process.env.NODE_ENV === "development")
       console.debug("[cart] Rejected product: selected variant is inactive.", {
         productId,
@@ -47,31 +70,25 @@ export function createCartItem(
     return null;
   }
 
+  if (!isProductPrice(price) || !productId.trim()) return null;
+
   return {
-    ...(customization &&
-    ((product.customization.text && customization.text.trim()) ||
-      (product.customization.images && customization.images.length) ||
-      (product.customization.spotifyLink && customization.spotifyLink.trim()))
-      ? { id: crypto.randomUUID() }
-      : {}),
     productId,
-    variantId: selectedVariant?._id,
-    variantSku: selectedVariant?.sku,
+    variantSku: variant?.sku,
     quantity: 1,
     product: {
       name: product.name,
       slug: product.slug,
-      image:
-        selectedVariant?.imageUrl ?? sortProductImages(product.images)[0]?.url,
+      image: getProductImage(product, variant),
       price,
     },
-    selectedVariant: selectedVariant
+    selectedVariant: variant
       ? {
-          sku: selectedVariant.sku,
-          name: selectedVariant.name,
-          attributes: selectedVariant.attributes,
-          price: selectedVariant.price,
-          imageUrl: selectedVariant.imageUrl,
+          sku: variant.sku,
+          name: variant.name,
+          attributes: { ...variant.attributes },
+          price,
+          imageUrl: variant.imageUrl,
         }
       : undefined,
     customization: {
@@ -79,7 +96,7 @@ export function createCartItem(
         ? { text: customization.text.trim() }
         : {}),
       ...(product.customization.images && customization?.images.length
-        ? { images: customization.images }
+        ? { images: [...customization.images] }
         : {}),
       ...(product.customization.spotifyLink && customization?.spotifyLink.trim()
         ? { spotifyLink: customization.spotifyLink.trim() }

@@ -33,7 +33,7 @@ export function ProductShelf({ kind }: Props) {
         </button>
       </div>
     );
-  const products = query.data?.data.data.products ?? [];
+  const products = query.data?.data.data ?? [];
   if (!products.length)
     return (
       <div className="border-border bg-muted text-small text-muted-foreground rounded-xl border px-6 py-12 text-center">

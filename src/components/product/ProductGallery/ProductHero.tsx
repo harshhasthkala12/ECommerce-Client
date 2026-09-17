@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import toast from "react-hot-toast";
 import type { Product, ProductVariant } from "@/types";
 import {
@@ -12,24 +12,30 @@ import {
 } from "@/features/products";
 import { ProductInfo } from "../ProductInfo/ProductInfo";
 import { ProductGallery } from "./ProductGallery";
+import { getSelectableVariants } from "@/lib/product";
 
 export function ProductHero({ product }: { product: Product }) {
   const productId = product.productId || product._id;
-  const firstVariant = product.variants.find((item) => item.isActive);
-  const [variant, setVariant] = useState<ProductVariant | undefined>(
-    firstVariant,
-  );
-  const [galleryImage, setGalleryImage] = useState(firstVariant?.imageUrl);
+  const activeVariants = getSelectableVariants(product.variants);
+  const firstVariant = activeVariants[0];
   const [customization, setCustomization] =
     useState<StoredProductCustomization>({
       ...emptyProductCustomization,
       selectedVariantSku: firstVariant?.sku ?? "",
     });
   const [restored, setRestored] = useState(false);
+  const [preparingImages, setPreparingImages] = useState(false);
+  const cleared = useRef(false);
+  const restoredProductId = useRef<string | null>(null);
+  const variant =
+    activeVariants.find(
+      (item) => item.isActive && item.sku === customization.selectedVariantSku,
+    ) ?? firstVariant;
 
   useEffect(() => {
     const onCleared = (event: Event) => {
-      if ((event as CustomEvent<string>).detail !== productId) return;
+      if (!(event instanceof CustomEvent) || event.detail !== productId) return;
+      cleared.current = true;
       setCustomization((current) => ({
         ...emptyProductCustomization,
         selectedVariantSku: current.selectedVariantSku,
@@ -41,15 +47,14 @@ export function ProductHero({ product }: { product: Product }) {
   }, [productId]);
 
   useEffect(() => {
+    if (restoredProductId.current === productId) return;
+    restoredProductId.current = productId;
     const stored = readProductCustomization(productId);
     const restoredVariant =
-      product.variants.find(
+      getSelectableVariants(product.variants).find(
         (item) => item.isActive && item.sku === stored.selectedVariantSku,
       ) ?? firstVariant;
     // Restoring an external browser store necessarily updates client state after hydration.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setVariant(restoredVariant);
-    if (restoredVariant?.imageUrl) setGalleryImage(restoredVariant.imageUrl);
     setCustomization({
       ...stored,
       selectedVariantSku: restoredVariant?.sku ?? "",
@@ -59,8 +64,12 @@ export function ProductHero({ product }: { product: Product }) {
 
   useEffect(() => {
     if (!restored) return;
+    if (cleared.current) return;
     try {
-      writeProductCustomization(productId, customization);
+      writeProductCustomization(productId, {
+        ...customization,
+        selectedVariantSku: variant?.sku ?? "",
+      });
     } catch (error) {
       toast.error(
         error instanceof Error
@@ -69,11 +78,10 @@ export function ProductHero({ product }: { product: Product }) {
         { id: "customization-storage" },
       );
     }
-  }, [customization, productId, restored]);
+  }, [customization, productId, restored, variant?.sku]);
 
   const selectVariant = (next: ProductVariant) => {
-    setVariant(next);
-    if (next.imageUrl) setGalleryImage(next.imageUrl);
+    cleared.current = false;
     setCustomization((current) => ({
       ...current,
       selectedVariantSku: next.sku,
@@ -83,17 +91,23 @@ export function ProductHero({ product }: { product: Product }) {
   return (
     <div className="grid gap-10 lg:grid-cols-[minmax(0,1.15fr)_minmax(22rem,.85fr)] lg:gap-16 xl:gap-24">
       <ProductGallery
-        key={galleryImage ?? "default"}
         images={product.images}
         name={product.name}
-        variantImage={galleryImage}
+        variantImage={variant?.imageUrl}
+        variantKey={variant?.sku}
       />
       <ProductInfo
         product={product}
         selectedVariant={variant}
         onVariantChange={selectVariant}
         customization={customization}
-        onCustomizationChange={setCustomization}
+        onCustomizationChange={(update) => {
+          cleared.current = false;
+          setCustomization(update);
+        }}
+        ready={restored}
+        preparingImages={preparingImages}
+        onPreparingChange={setPreparingImages}
       />
     </div>
   );

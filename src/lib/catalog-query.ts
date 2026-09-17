@@ -3,12 +3,12 @@ import type { ProductListParams, ProductSort } from "@/services/product";
 import type { CatalogSearchParams } from "@/components/product";
 
 export const CATALOG_PAGE_SIZE = 24;
-const productSorts = new Set<ProductSort>([
+const productSorts: ProductSort[] = [
   "newest",
   "price_asc",
   "price_desc",
   "rating",
-]);
+];
 
 function first(value: string | string[] | undefined): string {
   return Array.isArray(value) ? (value[0] ?? "") : (value ?? "");
@@ -44,8 +44,8 @@ export function parseCatalogQuery(
     1,
     Math.floor(nonNegativeNumber(first(raw.page), 1) ?? 1),
   );
-  const rawSort = first(raw.sort) as ProductSort;
-  const sort = productSorts.has(rawSort) ? rawSort : "newest";
+  const sort =
+    productSorts.find((value) => value === first(raw.sort)) ?? "newest";
   const available = first(raw.available) === "true";
 
   return {

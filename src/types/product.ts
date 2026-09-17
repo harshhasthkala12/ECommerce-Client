@@ -5,11 +5,10 @@ export interface ProductImage {
 }
 
 export interface ProductVariant {
-  _id?: string;
   sku: string;
-  name?: string;
+  name: string;
   attributes: Record<string, string>;
-  price: number;
+  price?: number;
   imageUrl?: string;
   isActive: boolean;
 }
@@ -28,7 +27,7 @@ export interface ProductCustomization {
 export interface ProductSeo {
   title?: string;
   description?: string;
-  keywords?: string[];
+  keywords: string[];
   canonicalUrl?: string;
 }
 
@@ -39,7 +38,7 @@ export interface ProductRating {
 
 export interface Product {
   _id: string;
-  productId?: string;
+  productId: string;
   name: string;
   slug: string;
   shortDescription?: string;
@@ -61,5 +60,12 @@ export interface Product {
 }
 
 export function sortProductImages(images: ProductImage[]): ProductImage[] {
-  return [...images].sort((left, right) => left.position - right.position);
+  const seen = new Set<string>();
+  return [...images]
+    .sort((left, right) => left.position - right.position)
+    .filter((image) => {
+      if (!image.url || seen.has(image.url)) return false;
+      seen.add(image.url);
+      return true;
+    });
 }

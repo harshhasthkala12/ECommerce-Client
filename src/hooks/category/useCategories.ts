@@ -3,7 +3,7 @@
 import { useQuery, type UseQueryOptions } from "@tanstack/react-query";
 
 import type { ApiResponse } from "@/services/api";
-import { categoryService } from "@/services/category";
+import { categoryService, type CategoryListParams } from "@/services/category";
 import { categories } from "@/lib/queryKeys";
 import type { Category } from "@/types";
 
@@ -13,11 +13,13 @@ type CategoriesQueryOptions = Omit<
   "queryKey" | "queryFn"
 >;
 
-export function useCategories(options: CategoriesQueryOptions = {}) {
+export function useCategories(
+  params: CategoryListParams = {},
+  options: CategoriesQueryOptions = {},
+) {
   return useQuery({
     ...options,
-    queryKey: categories.all(),
-    queryFn: ({ signal }) =>
-      categoryService.getCategories({ signal }),
+    queryKey: categories.list(params),
+    queryFn: ({ signal }) => categoryService.getCategories(params, { signal }),
   });
 }

@@ -4,12 +4,8 @@ import { Star } from "lucide-react";
 import { ProductWishlistButton } from "@/features/wishlist/ProductWishlistButton";
 import type { Product } from "@/types";
 import { getDefaultCartVariant } from "@/features/cart";
-
-const currency = new Intl.NumberFormat("en-IN", {
-  style: "currency",
-  currency: "INR",
-  maximumFractionDigits: 0,
-});
+import { getProductPrice, productCurrency as currency } from "@/lib/product";
+import { sortProductImages } from "@/types/product";
 
 export function ProductCard({
   product,
@@ -20,11 +16,13 @@ export function ProductCard({
   label?: string;
   priority?: boolean;
 }) {
-  const images = [...product.images].sort((a, b) => a.position - b.position);
+  const images = sortProductImages(product.images);
   const image = images[0];
   const hoverImage = images[1];
   const activeVariant = getDefaultCartVariant(product);
-  const price = activeVariant?.price ?? product.pricing;
+  const available =
+    product.isAvailable && (!product.variants.length || Boolean(activeVariant));
+  const price = getProductPrice(product, activeVariant);
   return (
     <article className="group min-w-0">
       <div className="bg-muted relative aspect-[4/5] overflow-hidden rounded-xl">
@@ -56,7 +54,7 @@ export function ProductCard({
             className="object-cover opacity-0 transition-[opacity,transform] duration-500 group-hover:scale-[1.035] group-hover:opacity-100"
           />
         ) : null}
-        {!product.isAvailable ? (
+        {!available ? (
           <span className="bg-surface text-caption text-foreground shadow-soft absolute bottom-3 left-3 rounded-full px-3 py-1 font-semibold">
             Unavailable
           </span>

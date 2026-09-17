@@ -13,12 +13,12 @@ import {
   useState,
 } from "react";
 import { useProducts } from "@/hooks/product";
-
-const currency = new Intl.NumberFormat("en-IN", {
-  style: "currency",
-  currency: "INR",
-  maximumFractionDigits: 0,
-});
+import {
+  getProductPrice,
+  getSelectableVariants,
+  productCurrency as currency,
+} from "@/lib/product";
+import { sortProductImages } from "@/types/product";
 
 function SearchSkeleton() {
   return (
@@ -55,7 +55,11 @@ function SearchInput({ initialValue = "" }: { initialValue?: string }) {
 
   useEffect(() => {
     const close = (event: MouseEvent) => {
-      if (!rootRef.current?.contains(event.target as Node)) setOpen(false);
+      if (
+        !(event.target instanceof Node) ||
+        !rootRef.current?.contains(event.target)
+      )
+        setOpen(false);
     };
     document.addEventListener("mousedown", close);
     return () => document.removeEventListener("mousedown", close);
@@ -171,10 +175,11 @@ function SearchInput({ initialValue = "" }: { initialValue?: string }) {
               </div>
             ) : products.length ? (
               products.map((product, index) => {
-                const image = [...product.images].sort((a, b) => a.position - b.position)[0];
-                const price =
-                  product.variants.find((variant) => variant.isActive)?.price ??
-                  product.pricing;
+                const image = sortProductImages(product.images)[0];
+                const price = getProductPrice(
+                  product,
+                  getSelectableVariants(product.variants)[0],
+                );
                 return (
                   <button
                     key={product._id}

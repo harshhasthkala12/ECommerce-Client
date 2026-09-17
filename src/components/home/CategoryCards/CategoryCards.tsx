@@ -3,8 +3,28 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useCategories } from "@/hooks/category";
+import { CategoryGrid } from "@/components/category";
+import { categoryHref } from "@/lib/category";
 
-function CategorySkeleton() {
+function CategorySkeleton({ layout }: { layout: "circles" | "grid" }) {
+  if (layout === "grid")
+    return (
+      <div role="status" aria-label="Loading collections">
+        <div
+          aria-hidden="true"
+          className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,16rem),1fr))] gap-6"
+        >
+          {Array.from({ length: 4 }, (_, index) => (
+            <div key={index} className="animate-pulse">
+              <div className="bg-muted aspect-[4/3] rounded-2xl" />
+              <div className="bg-muted mt-5 h-6 w-2/3 rounded" />
+              <div className="bg-muted mt-3 h-4 w-24 rounded" />
+            </div>
+          ))}
+        </div>
+        <span className="sr-only">Loading collections...</span>
+      </div>
+    );
   return (
     <div role="status" aria-label="Loading collections">
       <ul
@@ -26,9 +46,15 @@ function CategorySkeleton() {
   );
 }
 
-export function CategoryCards() {
-  const query = useCategories();
-  if (query.isLoading) return <CategorySkeleton />;
+export function CategoryCards({
+  level = 0,
+  layout = "circles",
+}: {
+  level?: 0 | 1;
+  layout?: "circles" | "grid";
+}) {
+  const query = useCategories({ level });
+  if (query.isLoading) return <CategorySkeleton layout={layout} />;
   if (query.isError)
     return (
       <div className="border-border bg-muted rounded-xl border px-6 py-12 text-center">
@@ -43,7 +69,7 @@ export function CategoryCards() {
       </div>
     );
   const categories = (query.data?.data ?? []).filter(
-    (category) => category.level === 0,
+    (category) => category.level === level,
   );
   if (!categories.length)
     return (
@@ -51,6 +77,8 @@ export function CategoryCards() {
         No collections are available yet.
       </div>
     );
+
+  if (layout === "grid") return <CategoryGrid categories={categories} />;
 
   return (
     <ul
@@ -63,13 +91,13 @@ export function CategoryCards() {
           className="w-24 shrink-0 snap-start sm:w-28 lg:w-32 xl:w-34"
         >
           <Link
-            href={`/products?category=${encodeURIComponent(category.slug)}`}
+            href={categoryHref(category.slug)}
             aria-label={`Shop the ${category.name} collection`}
             className="group focus-visible:ring-ring flex min-h-11 cursor-pointer flex-col items-center rounded-xl text-center outline-none focus-visible:ring-2 focus-visible:ring-offset-4"
           >
             <span className="border-border/70 bg-muted relative block size-24 overflow-hidden rounded-full border sm:size-28 lg:size-32 xl:size-34">
               <Image
-                src={category.image?.url ?? "/images/utils/no-image.jpg"}
+                src={category.image?.url || "/images/utils/no-image.jpg"}
                 alt={`${category.name} collection`}
                 fill
                 loading="lazy"

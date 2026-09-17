@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ArrowRight, Sparkles } from "lucide-react";
 import { HeroBanner } from "./HeroBanner";
+import { categoryHref } from "@/lib/category";
 
 export function Hero() {
   return (
@@ -33,7 +34,7 @@ export function Hero() {
                 Shop gifts <ArrowRight aria-hidden className="size-4" />
               </Link>
               <Link
-                href="/products?category=personalized"
+                href={categoryHref("personalized")}
                 className="button-base border-border bg-surface text-foreground hover:bg-background w-full border px-5 min-[390px]:w-auto sm:px-6"
               >
                 Explore personalisation
