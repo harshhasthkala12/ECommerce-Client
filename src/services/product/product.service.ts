@@ -17,10 +17,10 @@ export const productService = {
     return apiClient.get<ApiResponse<Product>>(ENDPOINTS.PRODUCT_BY_SLUG(slug), { signal: options.signal });
   },
   getFeaturedProducts(params?: ProductLimitParams, options: RequestOptions = {}) {
-    return apiClient.get<ApiResponse<PaginatedResponse<Product>>>(ENDPOINTS.FEATURED_PRODUCTS, { params, signal: options.signal });
+    return apiClient.get<ApiResponse<Product[]>>(ENDPOINTS.FEATURED_PRODUCTS, { params, signal: options.signal });
   },
   getNewArrivals(params?: ProductLimitParams, options: RequestOptions = {}) {
-    return apiClient.get<ApiResponse<PaginatedResponse<Product>>>(ENDPOINTS.NEW_ARRIVALS, { params, signal: options.signal });
+    return apiClient.get<ApiResponse<Product[]>>(ENDPOINTS.NEW_ARRIVALS, { params, signal: options.signal });
   },
   getRelatedProducts(productId: string, params?: ProductLimitParams, options: RequestOptions = {}) {
     return apiClient.get<ApiResponse<Product[]>>(ENDPOINTS.RELATED_PRODUCTS(productId), { params, signal: options.signal });

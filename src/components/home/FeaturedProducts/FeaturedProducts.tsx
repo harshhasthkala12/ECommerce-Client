@@ -8,6 +8,7 @@ export function FeaturedProducts() {
       aria-labelledby="featured-title"
     >
       <SectionHeading
+        id="featured-title"
         eyebrow="Loved most"
         title="Gifts worth remembering."
         copy="Handpicked pieces for the people and moments that matter."

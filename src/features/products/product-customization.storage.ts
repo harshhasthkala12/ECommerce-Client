@@ -14,18 +14,31 @@ export const emptyProductCustomization: StoredProductCustomization = {
   images: [],
 };
 
-/** Migrate both the original product draft and v1 cart customization. */
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  value !== null && typeof value === "object" && !Array.isArray(value);
+
+function isSavedImage(value: unknown): value is string {
+  if (typeof value !== "string") return false;
+  if (
+    /^data:image\/(jpeg|png|webp|gif);base64,[A-Za-z0-9+/]+={0,2}$/i.test(value)
+  )
+    return true;
+  try {
+    return ["http:", "https:"].includes(new URL(value).protocol);
+  } catch {
+    return false;
+  }
+}
+
+/** Storage migration only; runtime components and order payloads use canonical fields. */
 export function normalizeCustomization(value: unknown): CartCustomization {
-  if (!value || typeof value !== "object") return {};
-  const custom = value as Record<string, unknown>;
+  if (!isRecord(value)) return {};
+  const custom = value;
   const text = typeof custom.text === "string" ? custom.text : custom.message;
   const legacyImage = custom.image ?? custom.uploadedImage;
   const images = Array.isArray(custom.images)
-    ? custom.images.filter(
-        (image): image is string =>
-          typeof image === "string" && image.length > 0,
-      )
-    : typeof legacyImage === "string" && legacyImage
+    ? [...new Set(custom.images.filter(isSavedImage))]
+    : isSavedImage(legacyImage)
       ? [legacyImage]
       : [];
   return {
@@ -38,7 +51,7 @@ export function normalizeCustomization(value: unknown): CartCustomization {
 }
 
 export const isSpotifyLink = (value: string) =>
-  /^https:\/\/(open\.)?spotify\.com\/(track|playlist)\/[A-Za-z0-9]+(?:[/?].*)?$/i.test(
+  /^https:\/\/open\.spotify\.com\/(track|playlist)\/[A-Za-z0-9]+(?:[/?].*)?$/i.test(
     value.trim(),
   );
 
@@ -51,10 +64,10 @@ export function readProductCustomization(
   productId: string,
 ): StoredProductCustomization {
   try {
-    const value = JSON.parse(
+    const value: unknown = JSON.parse(
       localStorage.getItem(productCustomizationKey(productId)) ?? "null",
-    ) as Partial<StoredProductCustomization> | null;
-    if (!value) return { ...emptyProductCustomization };
+    );
+    if (!isRecord(value)) return { ...emptyProductCustomization, images: [] };
     const custom = normalizeCustomization(value);
     return {
       selectedVariantSku:
@@ -82,7 +95,12 @@ export function writeProductCustomization(
   try {
     localStorage.setItem(
       productCustomizationKey(productId),
-      JSON.stringify(value),
+      JSON.stringify({
+        selectedVariantSku: value.selectedVariantSku,
+        text: value.text,
+        spotifyLink: value.spotifyLink,
+        images: value.images,
+      }),
     );
   } catch {
     throw new Error(
@@ -104,5 +122,27 @@ export function clearProductCustomization(productId: string) {
   // Same-tab storage writes do not emit a storage event. Reset any mounted PDP too.
   window.dispatchEvent(
     new CustomEvent(CUSTOMIZATION_CLEARED_EVENT, { detail: productId }),
+  );
+}
+
+export function clearOrphanedProductCustomizations(
+  remainingProductIds: readonly string[],
+) {
+  const remaining = new Set(remainingProductIds);
+  const keys: string[] = [];
+  try {
+    for (let index = 0; index < localStorage.length; index++) {
+      const key = localStorage.key(index);
+      if (
+        key?.startsWith("product-customization-") &&
+        !remaining.has(key.slice("product-customization-".length))
+      )
+        keys.push(key);
+    }
+  } catch {
+    return;
+  }
+  keys.forEach((key) =>
+    clearProductCustomization(key.slice("product-customization-".length)),
   );
 }

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
-import { CategoryCard } from "@/components/category";
+import { CategoryGrid } from "@/components/category";
 import { categoryService } from "@/services/category";
 
 export const metadata: Metadata = {
@@ -61,22 +61,24 @@ export default async function CategoriesPage() {
               <p className="text-muted-foreground text-xs font-medium tracking-[0.14em] uppercase">
                 {categories.length} collections
               </p>
-              <h2 id="collections-title" className="font-display mt-3 text-3xl sm:text-4xl">
+              <h2
+                id="collections-title"
+                className="font-display mt-3 text-3xl sm:text-4xl"
+              >
                 Explore all
               </h2>
             </div>
-            <div aria-hidden className="border-border hidden flex-1 border-t sm:block" />
+            <div
+              aria-hidden
+              className="border-border hidden flex-1 border-t sm:block"
+            />
           </div>
 
-          <div className="grid grid-cols-1 gap-x-5 gap-y-14 min-[30rem]:grid-cols-2 sm:gap-y-16 lg:grid-cols-3 lg:gap-x-7 xl:gap-x-9">
-            {categories.map((category, index) => (
-              <CategoryCard
-                key={category.id}
-                category={category}
-                priority={index < 3}
-              />
-            ))}
-          </div>
+          <CategoryGrid
+            categories={categories}
+            priorityCount={3}
+            className="grid grid-cols-1 gap-x-5 gap-y-14 min-[30rem]:grid-cols-2 sm:gap-y-16 lg:grid-cols-3 lg:gap-x-7 xl:gap-x-9"
+          />
         </section>
       ) : (
         <section className="flex min-h-[24rem] items-center justify-center py-16 text-center">

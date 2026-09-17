@@ -3,17 +3,20 @@
 import Link from "next/link";
 import { ChevronDown } from "lucide-react";
 import { usePathname } from "next/navigation";
-import { navigationItems } from "@/config/navigation";
+import { useCategoryNavigation } from "@/hooks/category";
 import { MegaMenu } from "../MegaMenu/MegaMenu";
 
 export function Navigation() {
   const pathname = usePathname();
+  const navigationItems = useCategoryNavigation();
   return (
     <nav aria-label="Primary navigation" className="min-w-0">
       <ul className="flex items-center justify-center gap-4 xl:gap-6 2xl:gap-8">
         {navigationItems.map((item) => {
           const active =
-            pathname === item.href || pathname.startsWith(`${item.href}/`);
+            pathname === item.href ||
+            pathname.startsWith(`${item.href}/`) ||
+            (item.href === "/categories" && pathname.startsWith("/category/"));
           return (
             <li key={item.href} className="group/nav relative">
               <Link

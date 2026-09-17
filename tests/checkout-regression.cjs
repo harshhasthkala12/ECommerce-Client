@@ -49,7 +49,6 @@ const image = "data:image/png;base64,aGVsbG8=";
 const url =
   "https://firebasestorage.googleapis.com/v0/b/test/o/image?alt=media";
 const item = {
-  id: "custom-1",
   productId: "product-1",
   quantity: 1,
   product: { name: "Gift", slug: "gift", price: 100 },
@@ -57,6 +56,20 @@ const item = {
     text: "Happy Birthday",
     images: [image],
     spotifyLink: "https://open.spotify.com/track/123",
+  },
+};
+const catalogProduct = {
+  _id: "507f1f77bcf86cd799439011",
+  productId: item.productId,
+  slug: item.product.slug,
+  pricing: 100,
+  isAvailable: true,
+  variants: [],
+  customization: { text: true, images: true, spotifyLink: true },
+};
+const catalogStub = {
+  productService: {
+    getProductBySlug: async () => ({ data: { data: catalogProduct } }),
   },
 };
 
@@ -97,8 +110,8 @@ test("old cart and product customization migrate without losing text/images", ()
   assert.deepEqual(JSON.parse(JSON.stringify(readCartStorage()[0])), item);
 });
 
-test("customized copies stay separate and quantity changes retain images", () => {
-  const { cartReducer, addItem, incrementQuantity } = loader()(
+test("same variant merges quantity and updates customization snapshot", () => {
+  const { cartReducer, addItem, incrementQuantity, getCartItemKey } = loader()(
     "@/features/cart/store/cart-slice",
   );
   let state = cartReducer(undefined, addItem(item));
@@ -106,13 +119,13 @@ test("customized copies stay separate and quantity changes retain images", () =>
     state,
     addItem({
       ...item,
-      id: "custom-2",
-      customization: { text: "Another recipient" },
+      customization: { text: "Another recipient", images: [image] },
     }),
   );
-  state = cartReducer(state, incrementQuantity(item.id));
-  assert.equal(state.items.length, 2);
-  assert.equal(state.items[0].quantity, 2);
+  state = cartReducer(state, incrementQuantity(getCartItemKey(item)));
+  assert.equal(state.items.length, 1);
+  assert.equal(state.items[0].quantity, 3);
+  assert.equal(state.items[0].customization.text, "Another recipient");
   assert.equal(state.items[0].customization.images[0], image);
 });
 
@@ -127,6 +140,7 @@ test("partial upload failure retains successful URLs, retries only failed images
     },
   };
   const load = loader({
+    "@/services/product": catalogStub,
     "@/lib/firebase/storage": {
       uploadCustomizationImage: async (source) => {
         attempts.push(source);
@@ -263,10 +277,16 @@ test("existing API interceptor attaches Firebase Authorization to order requests
   delete global.window;
 });
 
-test("ordinary legacy cart items need no Storage upload and omit customization", async () => {
-  const { prepareOrderItems } = loader()(
-    "@/features/checkout/checkout-customization",
-  );
+test("ordinary items resolve MongoDB product ID and omit customization", async () => {
+  const { prepareOrderItems } = loader({
+    "@/services/product": {
+      productService: {
+        getProductBySlug: async () => ({
+          data: { data: { ...catalogProduct, productId: "legacy-product" } },
+        }),
+      },
+    },
+  })("@/features/checkout/checkout-customization");
   const ordinary = {
     productId: "legacy-product",
     quantity: 2,
@@ -278,5 +298,7 @@ test("ordinary legacy cart items need no Storage upload and omit customization",
     () => assert.fail("No upload expected"),
     () => {},
   );
-  assert.deepEqual(payload, [{ productId: "legacy-product", quantity: 2 }]);
+  assert.deepEqual(payload, [{ productId: catalogProduct._id, quantity: 2 }]);
 });
+
+module.exports = { loader };

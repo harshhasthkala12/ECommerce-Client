@@ -3,43 +3,88 @@
 import Image from "next/image";
 import { useMemo, useRef, useState } from "react";
 import type { ProductImage } from "@/types";
+import { sortProductImages } from "@/types/product";
 
 export function ProductGallery({
   images,
   name,
   variantImage,
+  variantKey,
 }: {
   images: ProductImage[];
   name: string;
   variantImage?: string;
+  variantKey?: string;
 }) {
-  const gallery = useMemo(() => images.length || variantImage
-    ? [
-        ...(variantImage && !images.some((image) => image.url === variantImage) ? [{ url: variantImage, altText: `${name} selected option`, position: -1 }] : []),
-        ...images,
-      ].sort((a, b) => a.position - b.position)
-    : [
-        {
-          url: "/images/utils/no-image.jpg",
-          altText: `${name} placeholder`,
-          position: 0,
-        },
-      ], [images, name, variantImage]);
-  const [active, setActive] = useState(0);
+  const sortedImages = useMemo(() => sortProductImages(images), [images]);
+  const gallery = useMemo(
+    () =>
+      sortedImages.length || variantImage
+        ? [
+            ...(variantImage &&
+            !sortedImages.some((image) => image.url === variantImage)
+              ? [
+                  {
+                    url: variantImage,
+                    altText: `${name} selected option`,
+                    position: -1,
+                  },
+                ]
+              : []),
+            ...sortedImages,
+          ]
+        : [
+            {
+              url: "/images/utils/no-image.jpg",
+              altText: `${name} placeholder`,
+              position: 0,
+            },
+          ],
+    [sortedImages, name, variantImage],
+  );
+  const [selection, setSelection] = useState({
+    variantKey,
+    variantImage,
+    url: variantImage || gallery[0].url,
+  });
+  const sameVariant =
+    selection.variantKey === variantKey &&
+    selection.variantImage === variantImage;
+  // Reset before committing the new option, including returning to a previously
+  // viewed SKU. Otherwise its old thumbnail can override the newly selected image.
+  if (!sameVariant) {
+    setSelection({
+      variantKey,
+      variantImage,
+      url: variantImage || gallery[0].url,
+    });
+  }
+  const activeUrl =
+    sameVariant && gallery.some((image) => image.url === selection.url)
+      ? selection.url
+      : variantImage || gallery[0].url;
+  const active = Math.max(
+    0,
+    gallery.findIndex((image) => image.url === activeUrl),
+  );
   const touchStart = useRef<number | null>(null);
 
   const select = (index: number) =>
-    setActive(Math.max(0, Math.min(index, gallery.length - 1)));
+    setSelection({
+      variantKey,
+      variantImage,
+      url: gallery[Math.max(0, Math.min(index, gallery.length - 1))].url,
+    });
   return (
     <section aria-label="Product images" className="min-w-0">
       <div className="bg-muted group relative aspect-[4/5] overflow-hidden rounded-2xl lg:aspect-square">
         {gallery.map((image, index) => (
           <Image
-            key={`${image.url}-${index}`}
+            key={image.url}
             src={image.url}
             alt={image.altText ?? `${name}, view ${index + 1}`}
             fill
-            priority={index === 0}
+            priority={image.url === activeUrl}
             sizes="(max-width: 1023px) 100vw, 56vw"
             className={`object-cover transition-[opacity,transform] duration-500 ${active === index ? "opacity-100 lg:group-hover:scale-[1.035]" : "pointer-events-none opacity-0"}`}
           />
@@ -72,7 +117,7 @@ export function ProductGallery({
         >
           {gallery.map((image, index) => (
             <button
-              key={`${image.url}-thumb-${index}`}
+              key={image.url}
               type="button"
               role="tab"
               aria-selected={active === index}

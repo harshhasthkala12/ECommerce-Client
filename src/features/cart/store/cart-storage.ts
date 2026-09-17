@@ -1,29 +1,74 @@
 import type { CartItem } from "@/types";
 import { normalizeCustomization } from "@/features/products/product-customization.storage";
 import { CART_MAX_QUANTITY, getCartItemKey } from "./cart-slice";
+import { isProductPrice } from "@/lib/product";
 
 export const CART_STORAGE_KEY = "hhk-cart";
-export const CART_STORAGE_VERSION = 1;
+export const CART_STORAGE_VERSION = 2;
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  value !== null && typeof value === "object" && !Array.isArray(value);
 
 const validText = (value: unknown): value is string =>
   typeof value === "string" && value.trim().length > 0;
-const validPrice = (value: unknown): value is number =>
-  typeof value === "number" && Number.isFinite(value) && value >= 0;
+const validPrice = isProductPrice;
+
+function savedImage(value: unknown): string | undefined {
+  if (!validText(value)) return undefined;
+  if (
+    /^\/(?!\/)/.test(value) ||
+    /^data:image\/(jpeg|png|webp|gif);base64,/i.test(value)
+  )
+    return value;
+  try {
+    return ["http:", "https:"].includes(new URL(value).protocol)
+      ? value
+      : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+function primarySavedImage(value: unknown): string | undefined {
+  if (!Array.isArray(value)) return undefined;
+  return value
+    .filter(isRecord)
+    .filter((image) => savedImage(image.url))
+    .sort(
+      (left, right) =>
+        (typeof left.position === "number" ? left.position : 0) -
+        (typeof right.position === "number" ? right.position : 0),
+    )
+    .map((image) => savedImage(image.url))[0];
+}
 
 function parseItem(value: unknown): CartItem | null {
-  if (!value || typeof value !== "object") {
+  if (!isRecord(value)) {
     if (process.env.NODE_ENV === "development")
       console.debug("[cart-storage] Ignored a non-object cart entry.", value);
     return null;
   }
-  const item = value as Record<string, unknown>;
-  const product = item.product as Record<string, unknown> | undefined;
+  const item = value;
+  const product = isRecord(item.product) ? item.product : undefined;
+  const selected = isRecord(item.selectedVariant)
+    ? item.selectedVariant
+    : undefined;
+  const productId = validText(item.productId)
+    ? item.productId
+    : product && validText(product.productId)
+      ? product.productId
+      : product && validText(product._id)
+        ? product._id
+        : undefined;
+  const selectedPrice = selected?.price;
+  if (selectedPrice !== undefined && !validPrice(selectedPrice)) return null;
+  const price = selectedPrice ?? product?.price ?? product?.pricing;
   if (
-    !validText(item.productId) ||
+    !productId ||
     !product ||
     !validText(product.name) ||
     !validText(product.slug) ||
-    !validPrice(product.price)
+    !validPrice(price)
   ) {
     if (process.env.NODE_ENV === "development")
       console.debug("[cart-storage] Ignored an invalid cart snapshot.", {
@@ -32,7 +77,11 @@ function parseItem(value: unknown): CartItem | null {
       });
     return null;
   }
-  if (!Number.isFinite(item.quantity) || (item.quantity as number) < 1) {
+  if (
+    typeof item.quantity !== "number" ||
+    !Number.isFinite(item.quantity) ||
+    item.quantity < 1
+  ) {
     if (process.env.NODE_ENV === "development")
       console.debug(
         "[cart-storage] Ignored an entry with invalid quantity.",
@@ -48,42 +97,41 @@ function parseItem(value: unknown): CartItem | null {
       );
     return null;
   }
-  const selected = item.selectedVariant as Record<string, unknown> | undefined;
-  if (item.variantSku && (!selected || selected.sku !== item.variantSku)) {
-    if (process.env.NODE_ENV === "development")
-      console.debug(
-        "[cart-storage] Ignored an entry whose selected variant does not match its SKU.",
-        item,
-      );
-    return null;
+  const variantSku =
+    selected && validText(selected.sku)
+      ? selected.sku
+      : validText(item.variantSku)
+        ? item.variantSku
+        : undefined;
+  if (selected && !validText(selected.sku)) return null;
+  const attributes: Record<string, string> = {};
+  if (isRecord(selected?.attributes)) {
+    for (const [name, value] of Object.entries(selected.attributes))
+      if (typeof value === "string") attributes[name] = value;
   }
+  const variantImage = savedImage(selected?.imageUrl);
+  const image =
+    variantImage ||
+    savedImage(product.image) ||
+    primarySavedImage(product.images);
   return {
-    id: validText(item.id) ? item.id : undefined,
-    productId: item.productId,
-    variantId: validText(item.variantId) ? item.variantId : undefined,
-    variantSku: item.variantSku as string | undefined,
-    quantity: Math.min(CART_MAX_QUANTITY, Math.trunc(item.quantity as number)),
+    productId,
+    variantSku,
+    quantity: Math.min(CART_MAX_QUANTITY, Math.trunc(item.quantity)),
     product: {
       name: product.name,
       slug: product.slug,
-      image: validText(product.image) ? product.image : undefined,
-      price: product.price,
+      image,
+      price,
     },
     selectedVariant:
-      item.variantSku && selected
+      selected && validText(selected.sku)
         ? {
-            sku: selected.sku as string,
-            name: selected.name as string,
-            attributes:
-              selected.attributes &&
-              typeof selected.attributes === "object" &&
-              !Array.isArray(selected.attributes)
-                ? (selected.attributes as Record<string, string>)
-                : {},
-            price: validPrice(selected.price) ? selected.price : undefined,
-            imageUrl: validText(selected.imageUrl)
-              ? selected.imageUrl
-              : undefined,
+            sku: selected.sku,
+            name: validText(selected.name) ? selected.name : selected.sku,
+            attributes,
+            price,
+            imageUrl: variantImage,
           }
         : undefined,
     customization: normalizeCustomization(item.customization),
@@ -94,23 +142,30 @@ export function readCartStorage(): CartItem[] {
   try {
     const raw = window.localStorage.getItem(CART_STORAGE_KEY);
     if (!raw) return [];
-    const data = JSON.parse(raw) as { version?: unknown; items?: unknown };
-    if (data.version !== CART_STORAGE_VERSION || !Array.isArray(data.items))
-      return [];
+    const data: unknown = JSON.parse(raw);
+    const values = Array.isArray(data)
+      ? data
+      : isRecord(data) &&
+          (data.version === 1 ||
+            data.version === CART_STORAGE_VERSION ||
+            data.version === undefined) &&
+          Array.isArray(data.items)
+        ? data.items
+        : [];
     const merged = new Map<string, CartItem>();
-    for (const value of data.items) {
+    for (const value of values) {
       const item = parseItem(value);
       if (!item) continue;
-      if (!item.id && Object.keys(item.customization ?? {}).length)
-        item.id = crypto.randomUUID();
       const key = getCartItemKey(item);
       const existing = merged.get(key);
-      if (existing)
-        existing.quantity = Math.min(
+      if (existing) {
+        item.quantity = Math.min(
           CART_MAX_QUANTITY,
           existing.quantity + item.quantity,
         );
-      else merged.set(key, item);
+      }
+      // Latest snapshot wins while quantities merge under productId::variantSku.
+      merged.set(key, item);
     }
     return [...merged.values()];
   } catch (error) {

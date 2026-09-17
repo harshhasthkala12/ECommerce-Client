@@ -4,16 +4,28 @@ import { ListFilter, ShoppingBag } from "lucide-react";
 import Link from "next/link";
 import toast from "react-hot-toast";
 
-import { addItem, createCartItem } from "@/features/cart";
+import {
+  addItem,
+  cartReducer,
+  createCartItem,
+  getDefaultCartVariant,
+  selectCartState,
+} from "@/features/cart";
+import { writeCartStorage } from "@/features/cart/store/cart-storage";
 import { setActiveModal } from "@/features/ui";
-import { useAppDispatch } from "@/hooks/redux";
+import { useAppDispatch, useAppSelector } from "@/hooks/redux";
 import type { Product } from "@/types";
 
 export function ProductCardCartButton({ product }: { product: Product }) {
   const dispatch = useAppDispatch();
+  const cart = useAppSelector(selectCartState);
   const cartItem = createCartItem(product);
 
-  if (product.isAvailable && product.variants.length > 0) {
+  if (
+    product.isAvailable &&
+    product.variants.length > 0 &&
+    getDefaultCartVariant(product)
+  ) {
     return (
       <Link
         href={`/products/${product.slug}`}
@@ -29,10 +41,21 @@ export function ProductCardCartButton({ product }: { product: Product }) {
   const addToCart = () => {
     if (!cartItem) {
       if (process.env.NODE_ENV === "development")
-        console.debug("[cart] Product-card Add stopped: cart-item validation rejected the product.", { product });
+        console.debug(
+          "[cart] Product-card Add stopped: cart-item validation rejected the product.",
+          { product },
+        );
       return;
     }
 
+    try {
+      writeCartStorage(cartReducer(cart, addItem(cartItem)).items);
+    } catch (error) {
+      toast.error(
+        error instanceof Error ? error.message : "Your bag could not be saved.",
+      );
+      return;
+    }
     dispatch(addItem(cartItem));
     toast.success(`${product.name} added to your bag`);
     dispatch(setActiveModal("cart"));

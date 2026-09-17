@@ -15,8 +15,8 @@ export interface Category {
   description?: string;
   image?: CategoryImage;
   seo: CategorySeo;
-  parentId: string | null;
-  ancestorIds: string[];
+  parent: string | null;
+  children: string[];
   level: number;
   productCount: number;
   createdAt: string;
@@ -25,17 +25,21 @@ export interface Category {
 
 export interface BackendCategory extends Omit<
   Category,
-  "id" | "parentId" | "ancestorIds"
+  "id" | "parent" | "children" | "productCount"
 > {
-  _id: unknown;
-  parent: unknown | null;
-  ancestors: unknown[];
+  _id: string;
+  parent?: string | null;
+  children?: string[];
+  productCount?: number;
 }
 
-export interface BackendCategoryTreeNode extends BackendCategory {
+export interface BackendCategoryTreeNode extends Omit<
+  BackendCategory,
+  "children"
+> {
   children: BackendCategoryTreeNode[];
 }
 
-export interface CategoryTreeNode extends Category {
+export interface CategoryTreeNode extends Omit<Category, "children"> {
   children: CategoryTreeNode[];
 }

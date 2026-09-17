@@ -6,6 +6,8 @@ import { Minus, Plus, Trash2 } from "lucide-react";
 import { useAppDispatch } from "@/hooks";
 import type { CartItem } from "@/types";
 import { CustomizationImage } from "@/components/product/Customization/CustomizationImage";
+import { getCartItemImage, getCartItemPrice } from "../store/cart-item";
+import { productCurrency as currency } from "@/lib/product";
 import {
   decrementQuantity,
   getCartItemKey,
@@ -13,12 +15,6 @@ import {
   removeItem,
   CART_MAX_QUANTITY,
 } from "../store/cart-slice";
-
-const currency = new Intl.NumberFormat("en-IN", {
-  style: "currency",
-  currency: "INR",
-  maximumFractionDigits: 0,
-});
 
 export function CartLineItem({
   item,
@@ -31,11 +27,8 @@ export function CartLineItem({
 }) {
   const dispatch = useAppDispatch();
   const key = getCartItemKey(item);
-  const price = item.selectedVariant?.price ?? item.product.price;
-  const image =
-    item.selectedVariant?.imageUrl ??
-    item.product.image ??
-    "/images/utils/no-image.jpg";
+  const price = getCartItemPrice(item);
+  const image = getCartItemImage(item);
 
   return (
     <article
@@ -66,9 +59,18 @@ export function CartLineItem({
             </Link>
             {item.selectedVariant ? (
               <p className="text-muted-foreground mt-1 text-xs">
+                {item.selectedVariant.name}
+                {Object.keys(item.selectedVariant.attributes).length
+                  ? " · "
+                  : ""}
                 {Object.entries(item.selectedVariant.attributes)
                   .map(([name, value]) => `${name}: ${value}`)
-                  .join(" · ") || item.selectedVariant.name}
+                  .join(" · ")}
+              </p>
+            ) : null}
+            {item.variantSku ? (
+              <p className="text-muted-foreground mt-1 text-xs">
+                SKU: {item.variantSku}
               </p>
             ) : null}
           </div>

@@ -20,17 +20,6 @@ export const navigationItems: readonly NavigationItem[] = [
   {
     label: "Categories",
     href: "/categories",
-    groups: [
-      {
-        title: "Shop by collection",
-        links: [
-          { label: "Frames", href: "/collections/frames" },
-          { label: "Gift hampers", href: "/collections/gift-hampers" },
-          { label: "Bestsellers", href: "/collections/bestsellers" },
-          { label: "New arrivals", href: "/collections/new-arrivals" },
-        ],
-      },
-    ],
   },
   {
     label: "Personalized Gifts",

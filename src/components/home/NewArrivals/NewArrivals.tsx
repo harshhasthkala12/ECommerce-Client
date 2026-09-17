@@ -8,6 +8,7 @@ export function NewArrivals() {
       aria-labelledby="arrivals-title"
     >
       <SectionHeading
+        id="arrivals-title"
         eyebrow="Just arrived"
         title="New stories, waiting to be gifted."
         href="/products?sort=newest"

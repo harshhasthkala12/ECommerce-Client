@@ -6,12 +6,16 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Check, LoaderCircle, ShoppingBag, X } from "lucide-react";
 import Link from "next/link";
+import Image from "next/image";
+import { useStore } from "react-redux";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useForm, useWatch, type FieldErrors } from "react-hook-form";
 import { z } from "zod";
 
 import {
-  clearCart,
+  completeCheckout,
+  getCartItemImage,
+  getCartItemPrice,
   getCartItemKey,
   replaceCustomizationImage,
   selectCartItems,
@@ -26,7 +30,7 @@ import type {
   OrderAddress,
   OrderCreateRequest,
   OrderCreateResponse,
-  PaymentMethod,
+  CartItem,
 } from "@/types";
 
 import { CheckoutField } from "./CheckoutField";
@@ -35,6 +39,16 @@ import {
   prepareOrderItems,
 } from "../checkout-customization";
 import { clearCheckoutDraft } from "../store/checkout-slice";
+import { clearOrphanedProductCustomizations } from "@/features/products";
+import type { RootState } from "@/store";
+import { productCurrency as money } from "@/lib/product";
+import { CustomizationImage } from "@/components/product/Customization/CustomizationImage";
+import { writeCartStorage } from "@/features/cart/store/cart-storage";
+import {
+  clearOrderSubmission,
+  getOrderSubmissionKey,
+  OrderSubmissionStorageError,
+} from "@/services/order/order-submission.storage";
 
 const optionalEmail = z.union([
   z.literal(""),
@@ -43,8 +57,10 @@ const optionalEmail = z.union([
 const phone = z
   .string()
   .trim()
-  .min(7, "Enter a valid phone number")
-  .max(20, "Phone number is too long");
+  .regex(
+    /^\+[1-9]\d{6,14}$/,
+    "Include the country code, for example +919876543210",
+  );
 const addressSchema = z.object({
   fullName: z.string().trim().min(1, "Full name is required").max(120),
   phone,
@@ -92,10 +108,6 @@ const emptyAddress = {
   country: "IN",
   landmark: "",
 };
-const money = new Intl.NumberFormat("en-IN", {
-  style: "currency",
-  currency: "INR",
-});
 
 function cleanAddress(value: CheckoutValues["shipping"]): OrderAddress {
   return {
@@ -115,7 +127,11 @@ function cleanAddress(value: CheckoutValues["shipping"]): OrderAddress {
 }
 
 function errorMessage(error: unknown): string {
-  if (error instanceof CustomizationUploadError) return error.message;
+  if (
+    error instanceof CustomizationUploadError ||
+    error instanceof OrderSubmissionStorageError
+  )
+    return error.message;
   if (!(error instanceof ApiError))
     return "We couldn't place your order. Please try again.";
   if (error.status === 409)
@@ -138,6 +154,7 @@ function errorMessage(error: unknown): string {
 
 export function CheckoutModal() {
   const dispatch = useAppDispatch();
+  const store = useStore<RootState>();
   const open = useAppSelector(selectActiveModal) === "checkout";
   const items = useAppSelector(selectCartItems);
   const estimatedSubtotal = useAppSelector(selectCartSubtotal);
@@ -148,7 +165,6 @@ export function CheckoutModal() {
   const [busy, setBusy] = useState(false);
   const closeButton = useRef<HTMLButtonElement>(null);
   const dialog = useRef<HTMLDivElement>(null);
-  const submission = useRef<{ fingerprint: string; key: string } | null>(null);
   const inFlight = useRef(false);
   const uploadSession = useRef<string | null>(null);
   const {
@@ -214,25 +230,34 @@ export function CheckoutModal() {
           );
         return;
       }
-      const invalidVariant = items.find(
-        (item) => item.variantSku && !item.selectedVariant?.sku,
-      );
-      if (invalidVariant) {
-        setSubmitError(
-          `Please remove and re-add “${invalidVariant.product.name}” so its selected option can be verified.`,
-        );
-        return;
-      }
       inFlight.current = true;
       setBusy(true);
       setSubmitError("");
       try {
+        const orderedItems: CartItem[] = items.map((item) => ({
+          ...item,
+          customization: {
+            ...item.customization,
+            ...(item.customization?.images
+              ? { images: [...item.customization.images] }
+              : {}),
+          },
+        }));
         uploadSession.current ??= crypto.randomUUID();
         const preparedItems = await prepareOrderItems(
           items,
           uploadSession.current,
-          (key, source, url) =>
-            dispatch(replaceCustomizationImage({ key, source, url })),
+          (key, source, url) => {
+            const submitted = orderedItems.find(
+              (item) => getCartItemKey(item) === key,
+            );
+            if (submitted?.customization?.images)
+              submitted.customization.images =
+                submitted.customization.images.map((image) =>
+                  image === source ? url : image,
+                );
+            dispatch(replaceCustomizationImage({ key, source, url }));
+          },
           (completed, total) =>
             setUploadLabel(
               total && completed < total
@@ -252,25 +277,30 @@ export function CheckoutModal() {
             ? { billing: cleanAddress(values.billing) }
             : {}),
           items: preparedItems,
-          paymentMethod: values.paymentMethod as PaymentMethod,
+          paymentMethod: values.paymentMethod,
         };
-        const fingerprint = JSON.stringify(payload);
-        if (
-          !submission.current ||
-          submission.current.fingerprint !== fingerprint
-        )
-          submission.current = { fingerprint, key: crypto.randomUUID() };
-        const response = await orderService.createOrder(
-          payload,
-          submission.current.key,
-        );
+        const submissionKey = await getOrderSubmissionKey(payload);
+        // Completed upload URLs must survive a retry/reload before an order is sent.
+        try {
+          writeCartStorage(selectCartItems(store.getState()));
+        } catch (error) {
+          throw new OrderSubmissionStorageError(
+            error instanceof Error
+              ? error.message
+              : "Your bag could not be saved. Please retry.",
+          );
+        }
+        const response = await orderService.createOrder(payload, submissionKey);
         if (response.accessToken)
           orderAccessTokenStorage.set(response.accessToken);
-        dispatch(clearCart());
+        dispatch(completeCheckout(orderedItems));
+        clearOrphanedProductCustomizations(
+          selectCartItems(store.getState()).map((item) => item.productId),
+        );
         dispatch(clearCheckoutDraft());
         reset();
         setResult(response);
-        submission.current = null;
+        clearOrderSubmission();
         uploadSession.current = null;
       } catch (error) {
         setSubmitError(errorMessage(error));
@@ -443,7 +473,7 @@ function AddressFields({
 }) {
   const field = (name: keyof OrderAddress) =>
     register(`${prefix}.${name}` as const);
-  const err = (name: keyof OrderAddress) => errors?.[name] as never;
+  const err = (name: keyof OrderAddress) => errors?.[name];
   return (
     <div className="grid gap-4 sm:grid-cols-2">
       <CheckoutField
@@ -565,17 +595,70 @@ function Summary({
         {items.map((item) => (
           <li
             key={getCartItemKey(item)}
-            className="flex justify-between gap-4 text-sm"
+            className="grid grid-cols-[3.5rem_minmax(0,1fr)_auto] gap-3 text-sm"
           >
-            <span>
-              {item.product.name}{" "}
-              <span className="text-muted-foreground">× {item.quantity}</span>
+            <span className="bg-muted relative size-14 overflow-hidden rounded-lg">
+              <Image
+                src={getCartItemImage(item)}
+                alt={item.product.name}
+                fill
+                sizes="56px"
+                className="object-cover"
+              />
             </span>
+            <div className="min-w-0">
+              <p>
+                {item.product.name}{" "}
+                <span className="text-muted-foreground">× {item.quantity}</span>
+              </p>
+              {item.selectedVariant ? (
+                <div className="text-muted-foreground mt-1 text-xs">
+                  <p>
+                    {item.selectedVariant.name} · SKU:{" "}
+                    {item.selectedVariant.sku}
+                  </p>
+                  <p>
+                    {Object.entries(item.selectedVariant.attributes)
+                      .map(([name, value]) => `${name}: ${value}`)
+                      .join(" · ")}
+                  </p>
+                </div>
+              ) : item.variantSku ? (
+                <p className="text-muted-foreground mt-1 text-xs">
+                  SKU: {item.variantSku}
+                </p>
+              ) : null}
+              {item.customization?.text ? (
+                <p className="text-muted-foreground mt-2 text-xs whitespace-pre-wrap">
+                  Message: {item.customization.text}
+                </p>
+              ) : null}
+              {item.customization?.spotifyLink ? (
+                <p className="text-muted-foreground mt-1 text-xs break-all">
+                  Spotify: {item.customization.spotifyLink}
+                </p>
+              ) : null}
+              {item.customization?.images?.length ? (
+                <ul
+                  className="mt-2 flex flex-wrap gap-2"
+                  aria-label="Order customization images"
+                >
+                  {item.customization.images.map((source, index) => (
+                    <li
+                      key={`${source}-${index}`}
+                      className="bg-muted relative size-12 overflow-hidden rounded-lg"
+                    >
+                      <CustomizationImage
+                        source={source}
+                        alt={`${item.product.name} customization ${index + 1}`}
+                      />
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+            </div>
             <span className="tabular-nums">
-              {money.format(
-                (item.selectedVariant?.price ?? item.product.price) *
-                  item.quantity,
-              )}
+              {money.format(getCartItemPrice(item) * item.quantity)}
             </span>
           </li>
         ))}
@@ -586,8 +669,8 @@ function Summary({
           <span>{money.format(subtotal)}</span>
         </div>
         <p className="text-muted-foreground mt-2 text-xs">
-          Final pricing, shipping and taxes are calculated by the server when
-          you place the order.
+          Final pricing and shipping are calculated by the server when you place
+          the order.
         </p>
       </div>
       <button

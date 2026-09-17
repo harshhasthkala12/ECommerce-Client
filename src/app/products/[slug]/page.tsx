@@ -12,6 +12,7 @@ import {
   TrustBadges,
 } from "@/components/product";
 import { getProduct } from "./product-data";
+import { sortProductImages } from "@/types/product";
 
 type ProductPageProps = { params: Promise<{ slug: string }> };
 
@@ -20,7 +21,8 @@ async function loadProduct(slug: string) {
     const product = await getProduct(slug);
     return product;
   } catch (error) {
-    if (error instanceof ApiError && error.code === "PRODUCT_NOT_FOUND") notFound();
+    if (error instanceof ApiError && error.code === "PRODUCT_NOT_FOUND")
+      notFound();
     throw error;
   }
 }
@@ -31,11 +33,13 @@ export async function generateMetadata({
   const { slug } = await params;
   try {
     const product = await loadProduct(slug);
-    const primaryImage = [...product.images].sort((a, b) => a.position - b.position)[0];
+    const primaryImage = sortProductImages(product.images)[0];
     return {
       title: product.seo.title || product.name,
       description: product.seo.description || product.shortDescription,
-      keywords: product.seo.keywords?.length ? product.seo.keywords : product.tags,
+      keywords: product.seo.keywords?.length
+        ? product.seo.keywords
+        : product.tags,
       alternates: product.seo.canonicalUrl
         ? { canonical: product.seo.canonicalUrl }
         : undefined,
@@ -61,7 +65,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
   return (
     <article className="pb-24 sm:pb-0">
       <div className="container-wrapper py-6 sm:py-10 lg:py-14">
-        <ProductHero product={product} />
+        <ProductHero key={product.productId} product={product} />
         <div className="mt-14 sm:mt-20">
           <TrustBadges />
         </div>

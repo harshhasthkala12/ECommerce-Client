@@ -2,12 +2,17 @@
 
 import { Heart } from "lucide-react";
 import toast from "react-hot-toast";
+import { useSyncExternalStore } from "react";
 
 import { useAuthStatus } from "@/features/auth/store/auth-hooks";
 import { useAppDispatch } from "@/hooks/redux";
 import { cn } from "@/utils/cn";
 import { useWishlistProductIds } from "./store/wishlist-hooks";
 import { toggleWishlistProduct } from "./store/wishlist-slice";
+
+const subscribeHydration = () => () => {};
+const clientHydrated = () => true;
+const serverHydrated = () => false;
 
 export function ProductWishlistButton({
   productId,
@@ -21,9 +26,14 @@ export function ProductWishlistButton({
   iconClassName?: string;
 }) {
   const status = useAuthStatus();
+  const hydrated = useSyncExternalStore(
+    subscribeHydration,
+    clientHydrated,
+    serverHydrated,
+  );
   const dispatch = useAppDispatch();
   const saved = useWishlistProductIds().includes(productId);
-  const isSaved = status === "authenticated" && saved;
+  const isSaved = hydrated && status === "authenticated" && saved;
 
   const toggle = () => {
     if (status === "idle") return;
@@ -66,7 +76,7 @@ export function ProductWishlistButton({
     <button
       type="button"
       onClick={toggle}
-      disabled={status === "idle"}
+      disabled={!hydrated || status === "idle"}
       aria-label={
         isSaved ? `Remove ${name} from wishlist` : `Save ${name} to wishlist`
       }

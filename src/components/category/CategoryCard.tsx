@@ -1,21 +1,25 @@
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
-import type { CategoryTreeNode } from "@/types";
+import type { Category, CategoryTreeNode } from "@/types";
+import { categoryHref } from "@/lib/category";
 
 export function CategoryCard({
   category,
   priority = false,
 }: {
-  category: CategoryTreeNode;
+  category: Category | CategoryTreeNode;
   priority?: boolean;
 }) {
   const image = category.image;
+  const children = category.children.filter(
+    (child): child is CategoryTreeNode => typeof child !== "string",
+  );
 
   return (
     <article className="group min-w-0">
       <Link
-        href={`/categories/${category.slug}`}
+        href={categoryHref(category.slug)}
         className="focus-visible:ring-ring block rounded-2xl focus-visible:ring-2 focus-visible:ring-offset-4 focus-visible:outline-none"
       >
         <div className="bg-muted relative aspect-[4/3] overflow-hidden rounded-2xl">
@@ -63,16 +67,16 @@ export function CategoryCard({
         </div>
       </Link>
 
-      {category.children.length ? (
+      {children.length ? (
         <div className="border-border mt-5 border-t pt-4">
           <p className="text-muted-foreground mb-2 text-xs font-semibold tracking-[0.12em] uppercase">
             Within this collection
           </p>
           <div className="flex flex-wrap gap-2">
-            {category.children.map((child) => (
+            {children.map((child) => (
               <div key={child.id} className="contents">
                 <Link
-                  href={`/categories/${child.slug}`}
+                  href={categoryHref(child.slug)}
                   className="border-border hover:border-primary/35 hover:bg-muted inline-flex min-h-11 items-center rounded-full border px-4 text-sm transition-colors"
                 >
                   {child.name}
@@ -80,7 +84,7 @@ export function CategoryCard({
                 {child.children.map((subcategory) => (
                   <Link
                     key={subcategory.id}
-                    href={`/categories/${subcategory.slug}`}
+                    href={categoryHref(subcategory.slug)}
                     className="text-muted-foreground hover:text-foreground decoration-border inline-flex min-h-11 items-center px-2 text-xs underline underline-offset-4"
                   >
                     {subcategory.name}

@@ -27,12 +27,10 @@ export interface OrderCustomer {
   name: string;
   phone: string;
   email?: string;
-  customerId?: string;
 }
 export interface OrderItemRequest {
   productId: string;
   variantId?: string;
-  variantSku?: string;
   quantity: number;
   customization?: { text?: string; images?: string[]; spotifyLink?: string };
 }
@@ -48,7 +46,6 @@ export interface OrderPricing {
   subtotal: number;
   discount: number;
   shippingFee: number;
-  tax: number;
   grandTotal: number;
 }
 export interface OrderPayment {
@@ -62,15 +59,18 @@ export interface OrderResponse {
   shipping: OrderAddress;
   billing: OrderAddress;
   payment: OrderPayment;
+  timeline: Array<{ status: OrderStatus; timestamp: string }>;
   items: Array<{
     productId: string;
     variantId?: string;
-    sku?: string;
     name: string;
+    slug?: string;
     imageUrl?: string;
     quantity: number;
     unitPrice: number;
     subtotal: number;
+    attributes?: Record<string, string>;
+    customization?: OrderItemRequest["customization"];
   }>;
   createdAt: string;
   updatedAt: string;

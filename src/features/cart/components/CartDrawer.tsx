@@ -42,6 +42,7 @@ export function CartDrawer() {
     <div
       className={`fixed inset-0 z-[80] ${open ? "pointer-events-auto" : "pointer-events-none"}`}
       aria-hidden={!open}
+      inert={!open}
     >
       <button
         type="button"

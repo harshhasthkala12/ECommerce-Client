@@ -7,17 +7,14 @@ export interface CartProductSnapshot {
 
 export interface CartVariantSnapshot {
   sku: string;
-  name?: string;
+  name: string;
   attributes: Record<string, string>;
-  price?: number;
+  price: number;
   imageUrl?: string;
 }
 
 export interface CartItem {
-  /** Stable identity for separately personalized copies of the same product. */
-  id?: string;
   productId: string;
-  variantId?: string;
   variantSku?: string;
   quantity: number;
   product: CartProductSnapshot;
@@ -31,6 +28,3 @@ export interface CartCustomization {
   images?: string[];
   spotifyLink?: string;
 }
-
-/** @deprecated Use CartItem. */
-export type CartLine = CartItem;
