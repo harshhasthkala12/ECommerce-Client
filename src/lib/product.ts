@@ -18,19 +18,22 @@ export const productCurrency = new Intl.NumberFormat("en-IN", {
 });
 
 export function getProductPrice(product: Product, variant?: ProductVariant) {
-  // Variant price is optional in the backend; only an omitted price inherits base pricing.
-  return variant?.price ?? product.pricing;
+  // Catalog amounts are rupees. A selected variant must have its own price.
+  return variant ? (variant.price ?? Number.NaN) : product.pricing;
 }
 
 export function getSelectableVariants(variants: ProductVariant[]) {
   const active = variants.filter(
-    (variant) => variant.isActive && variant.sku.trim(),
+    (variant) =>
+      variant.isActive &&
+      variant.isAvailable !== false &&
+      isProductPrice(variant.price),
   );
   const counts = new Map<string, number>();
   active.forEach((variant) =>
     counts.set(variant.sku, (counts.get(variant.sku) ?? 0) + 1),
   );
-  // An ambiguous SKU cannot identify a variant in state, persistence, or a cart line.
+  // SKU is the selection identity exposed by the current catalog response.
   return active.filter((variant) => counts.get(variant.sku) === 1);
 }
 

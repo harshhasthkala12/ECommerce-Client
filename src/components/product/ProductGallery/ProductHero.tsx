@@ -7,7 +7,7 @@ import {
   CUSTOMIZATION_CLEARED_EVENT,
   emptyProductCustomization,
   readProductCustomization,
-  writeProductCustomization,
+  productCustomizationKey,
   type StoredProductCustomization,
 } from "@/features/products";
 import { ProductInfo } from "../ProductInfo/ProductInfo";
@@ -15,7 +15,7 @@ import { ProductGallery } from "./ProductGallery";
 import { getSelectableVariants } from "@/lib/product";
 
 export function ProductHero({ product }: { product: Product }) {
-  const productId = product.productId || product._id;
+  const productId = product._id;
   const activeVariants = getSelectableVariants(product.variants);
   const firstVariant = activeVariants[0];
   const [customization, setCustomization] =
@@ -29,7 +29,7 @@ export function ProductHero({ product }: { product: Product }) {
   const restoredProductId = useRef<string | null>(null);
   const variant =
     activeVariants.find(
-      (item) => item.isActive && item.sku === customization.selectedVariantSku,
+      (item) => item.sku === customization.selectedVariantSku,
     ) ?? firstVariant;
 
   useEffect(() => {
@@ -49,11 +49,11 @@ export function ProductHero({ product }: { product: Product }) {
   useEffect(() => {
     if (restoredProductId.current === productId) return;
     restoredProductId.current = productId;
-    const stored = readProductCustomization(productId);
+    const stored = readProductCustomization(productId, product.productId);
+    const selectable = getSelectableVariants(product.variants);
     const restoredVariant =
-      getSelectableVariants(product.variants).find(
-        (item) => item.isActive && item.sku === stored.selectedVariantSku,
-      ) ?? firstVariant;
+      selectable.find((item) => item.sku === stored.selectedVariantSku) ??
+      firstVariant;
     // Restoring an external browser store necessarily updates client state after hydration.
     setCustomization({
       ...stored,
@@ -66,10 +66,14 @@ export function ProductHero({ product }: { product: Product }) {
     if (!restored) return;
     if (cleared.current) return;
     try {
-      writeProductCustomization(productId, {
-        ...customization,
-        selectedVariantSku: variant?.sku ?? "",
-      });
+      // The shared writer persists ID selection; this PDP still uses the API's SKU.
+      localStorage.setItem(
+        productCustomizationKey(productId),
+        JSON.stringify({
+          ...customization,
+          selectedVariantSku: variant?.sku ?? "",
+        }),
+      );
     } catch (error) {
       toast.error(
         error instanceof Error

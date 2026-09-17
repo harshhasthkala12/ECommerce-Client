@@ -167,6 +167,11 @@ export function AuthForm() {
       if (!verifier || !recaptchaReady) {
         throw new Error("The security check is not ready.");
       }
+      console.log({
+  authDomain: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN,
+  projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID,
+});
+      await verifier.verify();
       const result = await login(trimmedName, normalizedPhone, verifier);
       setFullName(trimmedName);
       setPhone(normalizedPhone.slice(3));

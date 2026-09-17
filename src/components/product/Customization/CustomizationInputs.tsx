@@ -47,6 +47,10 @@ export function CustomizationInputs({
     const files = Array.from(event.target.files ?? []);
     event.target.value = "";
     if (!files.length || readingRef.current) return;
+    if (files.length > 1) {
+      setImageError("Choose one customization image per cart item.");
+      return;
+    }
     if (files.some((file) => file.size > 20 * 1024 * 1024)) {
       setImageError("Each image must be 20 MB or smaller.");
       return;
@@ -90,7 +94,7 @@ export function CustomizationInputs({
       if (!mounted.current) return;
       onChange((current) => ({
         ...current,
-        images: [...new Set([...current.images, ...images])],
+        images,
       }));
     } catch (error) {
       if (!mounted.current) return;
@@ -146,7 +150,7 @@ export function CustomizationInputs({
       ) : null}
       {enabled.images ? (
         <div>
-          <p className="text-sm font-medium">Your images</p>
+          <p className="text-sm font-medium">Your image</p>
           <ul className="mt-2 flex flex-wrap gap-3">
             {pendingFiles.map((file, index) => (
               <li
@@ -184,10 +188,9 @@ export function CustomizationInputs({
             ))}
           </ul>
           <label className="border-border focus-within:ring-ring mt-2 inline-flex min-h-11 cursor-pointer items-center rounded-full border px-4 text-sm focus-within:ring-2">
-            {reading ? "Preparing images..." : "Choose images"}
+            {reading ? "Preparing image..." : "Choose image"}
             <input
               type="file"
-              multiple
               disabled={reading}
               accept="image/jpeg,image/png,image/webp,image/gif"
               onChange={selectImage}

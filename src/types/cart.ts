@@ -14,7 +14,10 @@ export interface CartVariantSnapshot {
 }
 
 export interface CartItem {
+  /** Stable line identity; must not change when an image is uploaded. */
+  id?: string;
   productId: string;
+  /** Permanent catalog variant identity, submitted to the Order API. */
   variantSku?: string;
   quantity: number;
   product: CartProductSnapshot;

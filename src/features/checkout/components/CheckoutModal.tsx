@@ -4,7 +4,7 @@
 /* eslint-disable react-hooks/refs */
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Check, LoaderCircle, ShoppingBag, X } from "lucide-react";
+import { LoaderCircle, ShoppingBag, X } from "lucide-react";
 import Link from "next/link";
 import Image from "next/image";
 import { useStore } from "react-redux";
@@ -18,6 +18,7 @@ import {
   getCartItemPrice,
   getCartItemKey,
   replaceCustomizationImage,
+  resolveCartVariant,
   selectCartItems,
   selectCartSubtotal,
 } from "@/features/cart";
@@ -34,6 +35,7 @@ import type {
 } from "@/types";
 
 import { CheckoutField } from "./CheckoutField";
+import { CheckoutSuccess } from "./CheckoutSuccess";
 import {
   CustomizationUploadError,
   prepareOrderItems,
@@ -50,10 +52,10 @@ import {
   OrderSubmissionStorageError,
 } from "@/services/order/order-submission.storage";
 
-const optionalEmail = z.union([
-  z.literal(""),
-  z.email("Enter a valid email address"),
-]);
+const optionalEmail = z
+  .string()
+  .trim()
+  .pipe(z.union([z.literal(""), z.email("Enter a valid email address")]));
 const phone = z
   .string()
   .trim()
@@ -236,6 +238,7 @@ export function CheckoutModal() {
       try {
         const orderedItems: CartItem[] = items.map((item) => ({
           ...item,
+          id: getCartItemKey(item),
           customization: {
             ...item.customization,
             ...(item.customization?.images
@@ -264,6 +267,17 @@ export function CheckoutModal() {
                 ? `Uploading images (${completed}/${total})...`
                 : "",
             ),
+          (key, id, variant) => {
+            const submitted = orderedItems.find(
+              (item) => getCartItemKey(item) === key,
+            );
+            if (submitted) {
+              submitted.id = id;
+              submitted.variantSku = variant.sku;
+              submitted.selectedVariant = variant;
+            }
+            dispatch(resolveCartVariant({ key, id, variant }));
+          },
         );
         const shipping = cleanAddress(values.shipping);
         const payload: OrderCreateRequest = {
@@ -358,7 +372,7 @@ export function CheckoutModal() {
           </button>
         </header>
         {result ? (
-          <Success result={result} close={close} />
+          <CheckoutSuccess result={result} close={close} />
         ) : items.length === 0 ? (
           <div className="center flex-1 flex-col p-8 text-center">
             <ShoppingBag className="text-muted-foreground size-10" />
@@ -689,57 +703,5 @@ function Summary({
         )}
       </button>
     </aside>
-  );
-}
-function Success({
-  result,
-  close,
-}: {
-  result: OrderCreateResponse;
-  close: () => void;
-}) {
-  const { order } = result;
-  return (
-    <div className="center flex-1 overflow-y-auto p-6 text-center">
-      <div className="max-w-md">
-        <span className="bg-success/10 text-success center mx-auto size-16 rounded-full">
-          <Check className="size-8" />
-        </span>
-        <p className="text-primary mt-5 text-xs font-semibold tracking-widest uppercase">
-          Order confirmed
-        </p>
-        <h3 className="font-display mt-2 text-4xl">
-          Thank you for your order.
-        </h3>
-        <dl className="border-border mt-7 divide-y rounded-xl border text-left">
-          <div className="flex justify-between p-4">
-            <dt className="text-muted-foreground">Order number</dt>
-            <dd className="font-semibold">{order.orderNumber}</dd>
-          </div>
-          <div className="flex justify-between p-4">
-            <dt className="text-muted-foreground">Total</dt>
-            <dd className="font-semibold">
-              {money.format(order.pricing.grandTotal / 100)}
-            </dd>
-          </div>
-          <div className="flex justify-between p-4">
-            <dt className="text-muted-foreground">Payment</dt>
-            <dd className="font-semibold">
-              {order.payment.method === "cod"
-                ? "Cash on Delivery"
-                : "Partial Cash on Delivery"}{" "}
-              · {order.payment.status}
-            </dd>
-          </div>
-        </dl>
-        <Link
-          href="/products"
-          onClick={close}
-          className="button-base bg-primary text-primary-foreground mt-7 w-full rounded-full"
-        >
-          Continue shopping
-        </Link>
-      </div>
-    </div>
   );
 }

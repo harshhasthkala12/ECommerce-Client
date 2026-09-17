@@ -59,7 +59,16 @@ async function intercept({ requestId, request }) {
           _id: "507f1f77bcf86cd799439011",
           productId: "checkout-test-product",
           pricing: 100,
-          variants: [],
+          variants: [
+            {
+              sku: "DEFAULT",
+              name: "Gift option",
+              attributes: {},
+              price: 100,
+              isActive: true,
+              isAvailable: true,
+            },
+          ],
           isAvailable: true,
           customization: { text: true, images: true, spotifyLink: true },
         },
@@ -104,7 +113,13 @@ async function intercept({ requestId, request }) {
             accessToken: "saved-guest-token",
             order: {
               orderNumber: "TEST-ONLY",
-              pricing: { grandTotal: 10000 },
+              pricing: {
+                currency: "INR",
+                subtotal: 10000,
+                shippingFee: 5000,
+                discount: 2000,
+                grandTotal: 13000,
+              },
               payment: { method: "cod", status: "pending" },
             },
           },
@@ -150,12 +165,18 @@ async function until(expression, label) {
     if (await evaluate(`document.body && (${expression})`)) return;
     await sleep(200);
   }
-  throw new Error(`Timed out: ${label}`);
+  const state = await evaluate(
+    "JSON.stringify({alerts:Array.from(document.querySelectorAll('[role=alert]')).map(el=>el.textContent), invalid:Array.from(document.querySelectorAll('[aria-invalid=true]')).map(el=>el.getAttribute('name')), buttons:Array.from(document.querySelectorAll('button[type=submit]')).map(el=>({text:el.textContent,disabled:el.disabled}))})",
+  );
+  throw new Error(
+    `Timed out: ${label}; uploads=${uploads}; orders=${requests.length}; ${state}`,
+  );
 }
 const png =
   "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a1ioAAAAASUVORK5CYII=";
 const fixture = {
   productId: "checkout-test-product",
+  variantSku: "DEFAULT",
   quantity: 1,
   product: { name: "Test custom gift", slug: "test-custom-gift", price: 100 },
   customization: {
@@ -281,14 +302,12 @@ try {
     requests[0].payload.items[0].customization.text,
     "Happy Birthday",
   );
-  assert.equal(
-    requests[0].payload.items[0].productId,
-    "507f1f77bcf86cd799439011",
-  );
-  assert.equal("variantSku" in requests[0].payload.items[0], false);
+  assert.equal(requests[0].payload.items[0].variantSku, "DEFAULT");
+  assert.equal("variantId" in requests[0].payload.items[0], false);
+  assert.equal("productId" in requests[0].payload.items[0], false);
   assert.ok(
-    requests[0].payload.items[0].customization.images.every((url) =>
-      url.startsWith("https://firebasestorage.googleapis.com/"),
+    requests[0].payload.items[0].customization.image.startsWith(
+      "https://firebasestorage.googleapis.com/",
     ),
   );
   orderFails = false;
@@ -358,6 +377,44 @@ try {
     "preview URLs revoked on success",
   );
   assert.ok(events.indexOf("upload") < events.indexOf("order"));
+  const confirmation = await evaluate(
+    "document.querySelector('[aria-labelledby=checkout-title]').textContent",
+  );
+  for (const label of [
+    "TEST-ONLY",
+    "Subtotal",
+    "Shipping",
+    "Discount",
+    "Grand total",
+  ])
+    assert.ok(confirmation.includes(label));
+  for (const amount of [100, 50, 20, 130])
+    assert.ok(confirmation.includes("₹" + amount));
+  assert.equal(confirmation.includes("13,000"), false);
+  await call("Emulation.setDeviceMetricsOverride", {
+    width: 390,
+    height: 844,
+    deviceScaleFactor: 1,
+    mobile: true,
+  });
+  assert.equal(
+    await evaluate(
+      "document.documentElement.scrollWidth <= window.innerWidth + 1",
+    ),
+    true,
+  );
+  assert.equal(await evaluate("document.body.style.overflow"), "hidden");
+  await evaluate(
+    "document.querySelector('[aria-labelledby=checkout-title] a').click()",
+  );
+  await until(
+    "document.body.style.overflow !== 'hidden'",
+    "continue shopping unlocks scroll",
+  );
+  await until(
+    "window.location.pathname === '/products' && document.querySelector('#main-content')?.textContent.includes('All Products')",
+    "continue shopping reaches the catalog",
+  );
   console.log(
     "PASS: refresh persistence, local previews, validation, upload failure, Firebase URL persistence, actual intercepted POST /orders, headers, duplicate guard, retry without reupload, guest token save, success and preview cleanup.",
   );

@@ -7,6 +7,7 @@ import {
   PRODUCT_IMAGE_PLACEHOLDER,
 } from "@/lib/product";
 import type { StoredProductCustomization } from "@/features/products";
+import { createCartLineId } from "./cart-identity";
 
 export function getDefaultCartVariant(product: Product) {
   return getSelectableVariants(product.variants)[0];
@@ -29,16 +30,15 @@ export function createCartItem(
   selectedVariant?: ProductVariant,
   customization?: StoredProductCustomization,
 ): CartItem | null {
-  const needsVariant = product.variants.length > 0;
   const variant = selectedVariant
     ? getSelectableVariants(product.variants).find(
         (candidate) => candidate.sku === selectedVariant.sku,
       )
     : undefined;
   const price = getProductPrice(product, variant);
-  const productId = product.productId || product._id;
+  const productId = product._id;
 
-  if (!product._id) {
+  if (!/^[a-f\d]{24}$/i.test(product._id)) {
     if (process.env.NODE_ENV === "development")
       console.debug(
         "[cart] Rejected product: canonical _id is missing.",
@@ -53,15 +53,15 @@ export function createCartItem(
       });
     return null;
   }
-  if (needsVariant && !selectedVariant) {
+  // All orders select a catalog SKU, including default options.
+  if (!selectedVariant) {
     if (process.env.NODE_ENV === "development")
-      console.debug(
-        "[cart] Rejected product: variants exist but none is selected.",
-        { productId },
-      );
+      console.debug("[cart] Rejected product: no variant is selected.", {
+        productId,
+      });
     return null;
   }
-  if ((selectedVariant && !variant) || (needsVariant && !variant)) {
+  if (!variant) {
     if (process.env.NODE_ENV === "development")
       console.debug("[cart] Rejected product: selected variant is inactive.", {
         productId,
@@ -72,7 +72,7 @@ export function createCartItem(
 
   if (!isProductPrice(price) || !productId.trim()) return null;
 
-  return {
+  const item: CartItem = {
     productId,
     variantSku: variant?.sku,
     quantity: 1,
@@ -93,7 +93,7 @@ export function createCartItem(
       : undefined,
     customization: {
       ...(product.customization.text && customization?.text.trim()
-        ? { text: customization.text.trim() }
+        ? { text: customization.text }
         : {}),
       ...(product.customization.images && customization?.images.length
         ? { images: [...customization.images] }
@@ -103,4 +103,6 @@ export function createCartItem(
         : {}),
     },
   };
+  item.id = createCartLineId(item);
+  return item;
 }

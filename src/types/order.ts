@@ -29,10 +29,9 @@ export interface OrderCustomer {
   email?: string;
 }
 export interface OrderItemRequest {
-  productId: string;
-  variantId?: string;
+  variantSku: string;
   quantity: number;
-  customization?: { text?: string; images?: string[]; spotifyLink?: string };
+  customization?: { text?: string; image?: string; spotifyLink?: string };
 }
 export interface OrderCreateRequest {
   customer: OrderCustomer;
@@ -61,15 +60,15 @@ export interface OrderResponse {
   payment: OrderPayment;
   timeline: Array<{ status: OrderStatus; timestamp: string }>;
   items: Array<{
-    productId: string;
-    variantId?: string;
-    name: string;
-    slug?: string;
-    imageUrl?: string;
+    variantSnapshot: {
+      sku: string;
+      name: string;
+      price: number;
+      attributes: Record<string, string>;
+      imageUrl?: string;
+    };
     quantity: number;
-    unitPrice: number;
     subtotal: number;
-    attributes?: Record<string, string>;
     customization?: OrderItemRequest["customization"];
   }>;
   createdAt: string;

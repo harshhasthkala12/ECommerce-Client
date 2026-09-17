@@ -2,9 +2,10 @@ import type { CartItem } from "@/types";
 import { normalizeCustomization } from "@/features/products/product-customization.storage";
 import { CART_MAX_QUANTITY, getCartItemKey } from "./cart-slice";
 import { isProductPrice } from "@/lib/product";
+import { createCartLineId, customizationSignature } from "./cart-identity";
 
 export const CART_STORAGE_KEY = "hhk-cart";
-export const CART_STORAGE_VERSION = 2;
+export const CART_STORAGE_VERSION = 3;
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   value !== null && typeof value === "object" && !Array.isArray(value);
@@ -114,7 +115,7 @@ function parseItem(value: unknown): CartItem | null {
     variantImage ||
     savedImage(product.image) ||
     primarySavedImage(product.images);
-  return {
+  const parsed: CartItem = {
     productId,
     variantSku,
     quantity: Math.min(CART_MAX_QUANTITY, Math.trunc(item.quantity)),
@@ -136,6 +137,16 @@ function parseItem(value: unknown): CartItem | null {
         : undefined,
     customization: normalizeCustomization(item.customization),
   };
+  const generatedId = createCartLineId(parsed);
+  const prefix = generatedId.slice(0, generatedId.lastIndexOf("::") + 2);
+  // Preserve the pre-upload identity through reload, but do not trust arbitrary old IDs.
+  parsed.id =
+    typeof item.id === "string" &&
+    item.id.startsWith(prefix) &&
+    /^[a-f\d]{16}(?::\d+)?$/.test(item.id.slice(prefix.length))
+      ? item.id
+      : generatedId;
+  return parsed;
 }
 
 export function readCartStorage(): CartItem[] {
@@ -147,6 +158,7 @@ export function readCartStorage(): CartItem[] {
       ? data
       : isRecord(data) &&
           (data.version === 1 ||
+            data.version === 2 ||
             data.version === CART_STORAGE_VERSION ||
             data.version === undefined) &&
           Array.isArray(data.items)
@@ -156,15 +168,24 @@ export function readCartStorage(): CartItem[] {
     for (const value of values) {
       const item = parseItem(value);
       if (!item) continue;
-      const key = getCartItemKey(item);
+      let key = getCartItemKey(item);
       const existing = merged.get(key);
-      if (existing) {
+      if (
+        existing &&
+        customizationSignature(existing.customization) ===
+          customizationSignature(item.customization)
+      ) {
         item.quantity = Math.min(
           CART_MAX_QUANTITY,
           existing.quantity + item.quantity,
         );
+      } else if (existing) {
+        let suffix = 1;
+        const original = key;
+        while (merged.has(key)) key = `${original}:${suffix++}`;
+        item.id = key;
       }
-      // Latest snapshot wins while quantities merge under productId::variantSku.
+      // Only identical line identities/customizations merge. Independent recipients survive.
       merged.set(key, item);
     }
     return [...merged.values()];

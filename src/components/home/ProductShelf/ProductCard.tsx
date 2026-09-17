@@ -20,8 +20,7 @@ export function ProductCard({
   const image = images[0];
   const hoverImage = images[1];
   const activeVariant = getDefaultCartVariant(product);
-  const available =
-    product.isAvailable && (!product.variants.length || Boolean(activeVariant));
+  const available = product.isAvailable && Boolean(activeVariant);
   const price = getProductPrice(product, activeVariant);
   return (
     <article className="group min-w-0">

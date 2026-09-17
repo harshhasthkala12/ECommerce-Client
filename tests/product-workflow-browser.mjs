@@ -1,6 +1,9 @@
 // Run against the actual Next.js frontend and product-workflow-fixture-server.cjs.
 // Catalog fixtures are read only. This test never submits an order.
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
+const persistentId = (value) =>
+  createHash("sha256").update(value).digest("hex").slice(0, 24);
 const origin = process.env.CHECKOUT_TEST_ORIGIN ?? "http://localhost:3102";
 const debug = process.env.CHROME_DEBUG_ORIGIN ?? "http://127.0.0.1:9224";
 const target = await fetch(`${debug}/json/new?about:blank`, {
@@ -55,7 +58,10 @@ async function until(expression, label) {
     if (await evaluate(`Boolean(document.body && (${expression}))`)) return;
     await sleep(200);
   }
-  throw new Error(`Timed out: ${label}`);
+  const state = await evaluate(
+    "JSON.stringify({drafts:Object.keys(localStorage).filter(key=>key.startsWith('product-customization-')).map(key=>({key,value:JSON.parse(localStorage.getItem(key)).selectedVariantSku})), alerts:Array.from(document.querySelectorAll('[role=alert]')).map(el=>el.textContent)})",
+  );
+  throw new Error(`Timed out: ${label}; ${state}`);
 }
 const click = async (text) => {
   await until(
@@ -68,7 +74,7 @@ const click = async (text) => {
 };
 const draft = () =>
   evaluate(
-    `JSON.parse(localStorage.getItem('product-customization-fixture-multiple'))`,
+    `JSON.parse(localStorage.getItem('product-customization-${persistentId("fixture-multiple")}'))`,
   );
 const cart = () =>
   evaluate(`JSON.parse(localStorage.getItem('hhk-cart')).items`);
@@ -98,7 +104,7 @@ try {
   await call("Page.navigate", { url: `${origin}/products/fixture-multiple` });
   await activeSku("SR");
   await until(
-    `JSON.parse(localStorage.getItem('product-customization-fixture-multiple')??'null')?.selectedVariantSku==='SR'`,
+    `JSON.parse(localStorage.getItem('product-customization-${persistentId("fixture-multiple")}')??'null')?.selectedVariantSku==='SR'`,
     "draft restored",
   );
   assert.equal(await image(), "/images/banner/mobile3.webp");
@@ -139,7 +145,7 @@ try {
     Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set.call(area,'Edited during file read');area.dispatchEvent(new Event('input',{bubbles:true}));
   })()`);
   await until(
-    `JSON.parse(localStorage.getItem('product-customization-fixture-multiple')).images.length===1`,
+    `JSON.parse(localStorage.getItem('product-customization-${persistentId("fixture-multiple")}')).images.length===1`,
     "image autosaved",
   );
   assert.equal((await draft()).text, "Edited during file read");
@@ -179,7 +185,7 @@ try {
   );
   let items = await cart();
   assert.equal(items[0].variantSku, "LB");
-  assert.equal(items[0].selectedVariant.price, 0);
+  assert.equal(items[0].product.price, 0);
   assert.equal(items[0].product.image, "/images/banner/mobile4.webp");
   assert.equal(items[0].customization.text, "Latest");
   assert.equal(items[0].customization.images.length, 1);
@@ -204,11 +210,11 @@ try {
     "different variant line",
   );
   items = await cart();
-  assert.equal(items[1].selectedVariant.price, 234.56);
+  assert.equal(items[1].product.price, 234.56);
   assert.equal(items[1].product.image, "/images/banner/mobile1.webp");
   await call("Page.navigate", { url: `${origin}/cart` });
   await until(
-    `document.body.textContent.includes('Option LB') && document.body.textContent.includes('Option LR')`,
+    `document.body.textContent.includes('SKU: LB') && document.body.textContent.includes('SKU: LR')`,
     "cart variants rendered",
   );
   assert.equal(
@@ -236,20 +242,10 @@ try {
     `document.querySelector('input[name="shipping.fullName"]')`,
     "checkout opened",
   );
-  await evaluate(`(() => {
-    const values={fullName:'Test Buyer',phone:'+919876543210',addressLine1:'Test address',city:'Delhi',state:'Delhi',postalCode:'110001',country:'IN'};
-    for(const [key,value] of Object.entries(values)){const input=document.querySelector('[name="shipping.'+key+'"]');Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(input,value);input.dispatchEvent(new Event('input',{bubbles:true}));}
-  })()`);
-  await evaluate(
-    `document.querySelector('input[name="shipping.fullName"]').form.dispatchEvent(new Event('submit',{bubbles:true,cancelable:true}))`,
-  );
-  await until(
-    `document.body.textContent.includes('cannot safely submit the selected option')`,
-    "variant contract guard",
-  );
+  // This script never submits checkout: upload and order writes belong to the intercepted checkout test.
   assert.equal(
     await evaluate(
-      `document.querySelector('[aria-labelledby="checkout-title"]').textContent.includes('Option LB') && document.querySelector('[aria-labelledby="checkout-title"]').textContent.includes('234.56')`,
+      `document.querySelector('[aria-labelledby="checkout-title"]').textContent.includes('SKU: LB') && document.querySelector('[aria-labelledby="checkout-title"]').textContent.includes('234.56')`,
     ),
     true,
   );
@@ -270,13 +266,13 @@ try {
   await call("Page.navigate", { url: `${origin}/products/fixture-multiple` });
   await activeSku("LR");
   await evaluate(
-    `localStorage.setItem('product-customization-fixture-multiple',JSON.stringify({...JSON.parse(localStorage.getItem('product-customization-fixture-multiple')),selectedVariantSku:'DELETED'}))`,
+    `localStorage.setItem('product-customization-${persistentId("fixture-multiple")}',JSON.stringify({...JSON.parse(localStorage.getItem('product-customization-${persistentId("fixture-multiple")}')),selectedVariantSku:'REMOVED-SKU'}))`,
   );
   await call("Page.reload");
   await activeSku("SR");
   await until(
-    `JSON.parse(localStorage.getItem('product-customization-fixture-multiple')).selectedVariantSku==='SR'`,
-    "missing SKU repaired",
+    `JSON.parse(localStorage.getItem('product-customization-${persistentId("fixture-multiple")}')).selectedVariantSku==='SR'`,
+    "missing variant SKU repaired",
   );
   assert.equal((await draft()).text, "Latest");
   await evaluate(
@@ -292,13 +288,13 @@ try {
     `Array.from(document.querySelectorAll('[aria-labelledby="cart-drawer-title"] button[aria-label="Remove Test fixture-multiple"]')).forEach(b=>b.click())`,
   );
   await until(
-    `localStorage.getItem('product-customization-fixture-multiple')===null && document.querySelector('textarea').value===''`,
+    `localStorage.getItem('product-customization-${persistentId("fixture-multiple")}')===null && document.querySelector('textarea').value===''`,
     "last line clears mounted PDP draft",
   );
   await sleep(500);
   assert.equal(
     await evaluate(
-      `localStorage.getItem('product-customization-fixture-multiple')`,
+      `localStorage.getItem('product-customization-${persistentId("fixture-multiple")}')`,
     ),
     null,
     "autosave must not recreate cleared draft",
@@ -309,7 +305,7 @@ try {
   await call("Page.navigate", { url: `${origin}/products/fixture-single` });
   await activeSku("ONE");
   await until(
-    `document.querySelector('button:not([disabled])') && JSON.parse(localStorage.getItem('product-customization-fixture-single')??'null')?.selectedVariantSku==='ONE'`,
+    `document.querySelector('button:not([disabled])') && JSON.parse(localStorage.getItem('product-customization-${persistentId("fixture-single")}')??'null')?.selectedVariantSku==='ONE'`,
     "single restore",
   );
   await call("Page.reload");
@@ -321,24 +317,25 @@ try {
     "single add",
   );
   assert.equal(
-    (await cart()).find((i) => i.variantSku === "ONE").selectedVariant.price,
+    (await cart()).find((i) => i.variantSku === "ONE").product.price,
     89.95,
   );
   await call("Page.navigate", { url: `${origin}/products/fixture-ordinary` });
   await until(
-    `document.querySelector('#product-title')?.textContent.includes('fixture-ordinary') && localStorage.getItem('product-customization-fixture-ordinary')!==null`,
-    "no variants loaded",
+    `document.querySelector('#product-title')?.textContent.includes('fixture-ordinary') && localStorage.getItem('product-customization-${persistentId("fixture-ordinary")}')!==null`,
+    "default variant loaded",
   );
   await click("Add to bag");
   await until(
-    `JSON.parse(localStorage.getItem('hhk-cart')).items.some(i=>i.productId==='fixture-ordinary')`,
-    "no variants add",
+    `JSON.parse(localStorage.getItem('hhk-cart')).items.some(i=>i.productId==='${persistentId("fixture-ordinary")}')`,
+    "default variant add",
   );
   const ordinary = (await cart()).find(
-    (i) => i.productId === "fixture-ordinary",
+    (i) => i.productId === persistentId("fixture-ordinary"),
   );
   assert.equal(ordinary.product.price, 49.95);
-  assert.equal(ordinary.variantSku, undefined);
+  assert.equal(ordinary.variantSku, "DEFAULT");
+  assert.equal(ordinary.variantId, undefined);
   assert.equal(ordinary.product.image, "/images/banner/mobile1.webp");
   await call("Page.navigate", { url: `${origin}/products/fixture-inactive` });
   await until(
@@ -359,7 +356,7 @@ try {
     [],
   );
   console.log(
-    "PASS: actual ProductHero, two attributes, impossible combinations, variant price/image/SKU, gallery deduplication, stable thumbnails, async customization, autosave/reload, fallback SKU, same/different variant cart lines, quantity controls, single/inactive variants and mobile layout; no uncaught/hydration errors.",
+    "PASS: unchanged ProductHero, SKU-only variants, two attributes, impossible combinations, variant price/image switching, gallery deduplication, stable thumbnails, async customization, autosave/reload, fallback SKU, same/different variant cart lines, quantity controls, single/default/inactive variants and mobile layout; no uncaught/hydration errors.",
   );
 } finally {
   await call("Page.close");

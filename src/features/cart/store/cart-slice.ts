@@ -1,6 +1,12 @@
 import { createSlice, type PayloadAction } from "@reduxjs/toolkit";
 
-import type { CartItem } from "@/types";
+import type { CartItem, CartVariantSnapshot } from "@/types";
+import {
+  createCartLineId,
+  customizationSignature,
+  getCartItemKey,
+} from "./cart-identity";
+export { getCartItemKey } from "./cart-identity";
 
 export const CART_MAX_QUANTITY = 100;
 
@@ -11,10 +17,6 @@ export interface CartState {
 
 const initialState: CartState = { items: [], hydrated: false };
 
-export const getCartItemKey = (
-  item: Pick<CartItem, "productId" | "variantSku">,
-) => `${item.productId}::${item.variantSku ?? ""}`;
-
 const clampQuantity = (quantity: number) =>
   Math.min(CART_MAX_QUANTITY, Math.max(1, Math.trunc(quantity)));
 
@@ -24,17 +26,27 @@ const cartSlice = createSlice({
   reducers: {
     addItem(state, action: PayloadAction<CartItem>) {
       const key = getCartItemKey(action.payload);
-      const existing = state.items.find((item) => getCartItemKey(item) === key);
+      const existing = state.items.find(
+        (item) =>
+          getCartItemKey(item) === key &&
+          customizationSignature(item.customization) ===
+            customizationSignature(action.payload.customization),
+      );
       if (existing) {
         existing.quantity = clampQuantity(
           existing.quantity + action.payload.quantity,
         );
         existing.product = action.payload.product;
         existing.selectedVariant = action.payload.selectedVariant;
-        existing.customization = action.payload.customization;
       } else {
+        // A hash collision or an uploaded existing copy must never overwrite another line.
+        let id = key;
+        let suffix = 1;
+        while (state.items.some((item) => getCartItemKey(item) === id))
+          id = `${key}:${suffix++}`;
         state.items.push({
           ...action.payload,
+          id,
           quantity: clampQuantity(action.payload.quantity),
         });
       }
@@ -56,6 +68,22 @@ const cartSlice = createSlice({
           source === action.payload.source ? action.payload.url : source,
         );
       }
+    },
+    resolveCartVariant(
+      state,
+      action: PayloadAction<{
+        key: string;
+        id: string;
+        variant: CartVariantSnapshot;
+      }>,
+    ) {
+      const item = state.items.find(
+        (entry) => getCartItemKey(entry) === action.payload.key,
+      );
+      if (!item) return;
+      item.id = action.payload.id;
+      item.variantSku = action.payload.variant.sku;
+      item.selectedVariant = action.payload.variant;
     },
     updateQuantity(
       state,
@@ -115,11 +143,17 @@ const cartSlice = createSlice({
       });
     },
     hydrateCart(state, action: PayloadAction<CartItem[]>) {
-      state.items = action.payload;
+      state.items = action.payload.map((item) => ({
+        ...item,
+        id: item.id ?? createCartLineId(item),
+      }));
       state.hydrated = true;
     },
     setCart(state, action: PayloadAction<CartItem[]>) {
-      state.items = action.payload;
+      state.items = action.payload.map((item) => ({
+        ...item,
+        id: item.id ?? createCartLineId(item),
+      }));
     },
   },
 });
@@ -133,6 +167,7 @@ export const {
   incrementQuantity,
   removeItem,
   replaceCustomizationImage,
+  resolveCartVariant,
   setCart,
   updateQuantity,
 } = cartSlice.actions;

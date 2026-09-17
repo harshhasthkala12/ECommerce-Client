@@ -10,7 +10,7 @@ export function PersonalizedBanner() {
       className="container-wrapper section"
       aria-labelledby="personal-title"
     >
-      <div className="relative min-h-[32rem] overflow-hidden rounded-xl sm:min-h-[36rem] sm:rounded-2xl">
+      <div className="relative min-h-128 overflow-hidden rounded-xl sm:min-h-[36rem] sm:rounded-2xl">
         <Image
           src={homeImages.hero}
           alt="Personalized gifts styled with handmade paper and warm brass details"
