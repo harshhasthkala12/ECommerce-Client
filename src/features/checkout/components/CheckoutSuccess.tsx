@@ -2,6 +2,11 @@ import { Check } from "lucide-react";
 import Link from "next/link";
 import type { OrderCreateResponse } from "@/types";
 import { productCurrency as money } from "@/lib/product";
+import {
+  getPaymentMethodLabel,
+  getPaymentStatusLabel,
+  normalizePaymentMethod,
+} from "@/features/payment/payment-display";
 
 export function CheckoutSuccess({
   result,
@@ -37,26 +42,42 @@ export function CheckoutSuccess({
           ).map(([label, amount]) => (
             <div key={label} className="flex justify-between p-4">
               <dt className="text-muted-foreground">{label}</dt>
-              <dd className="font-semibold">{money.format(amount / 100)}</dd>
+              <dd className="font-semibold">
+                {label === "Shipping" && amount === 0
+                  ? "FREE"
+                  : `${label === "Discount" ? "−" : ""}${money.format(amount)}`}
+              </dd>
             </div>
           ))}
           <div className="flex justify-between p-4">
             <dt className="text-muted-foreground">Grand total</dt>
             <dd className="font-semibold">
-              {money.format(order.pricing.grandTotal / 100)}
+              {money.format(order.pricing.grandTotal)}
             </dd>
           </div>
           <div className="flex justify-between p-4">
             <dt className="text-muted-foreground">Payment</dt>
             <dd className="font-semibold">
-              {order.payment.method === "cod"
-                ? "Cash on Delivery"
-                : order.payment.method === "partial_cod"
-                  ? "Partial Cash on Delivery"
-                  : "UPI"}{" "}
-              · {order.payment.status}
+              {getPaymentMethodLabel(order.payment.method)} ·{" "}
+              {getPaymentStatusLabel(order.payment.status)}
             </dd>
           </div>
+          {normalizePaymentMethod(order.payment.method) === "partial_cod" ? (
+            <>
+              <div className="flex justify-between p-4">
+                <dt className="text-muted-foreground">Paid Online</dt>
+                <dd className="font-semibold">
+                  {money.format(order.payment.onlineAmount)}
+                </dd>
+              </div>
+              <div className="flex justify-between p-4">
+                <dt className="text-muted-foreground">Pay on Delivery</dt>
+                <dd className="font-semibold">
+                  {money.format(order.payment.codAmount)}
+                </dd>
+              </div>
+            </>
+          ) : null}
         </dl>
         <Link
           href="/products"

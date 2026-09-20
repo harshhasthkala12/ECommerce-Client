@@ -20,5 +20,11 @@ export const ENDPOINTS = {
     `/categories/${encodePathSegment(slug)}/products` as const,
 
   ORDERS: "/orders",
+  PHONEPE_INITIATE: "/payments/phonepe/initiate",
+  PHONEPE_STATUS: (orderNumber: string) =>
+    `/payments/phonepe/status/${encodePathSegment(orderNumber)}` as const,
   CUSTOMERS_ME: "/customers/me",
+  WISHLIST: "/wishlist",
+  WISHLIST_PRODUCT: (productId: string) =>
+    `/wishlist/${encodePathSegment(productId)}` as const,
 } as const;

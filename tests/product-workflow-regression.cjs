@@ -124,7 +124,7 @@ test("missing variants and missing explicit variant prices cannot enter the bag"
   assert.match(productCurrency.format(123.45), /123\.45/);
 });
 
-test("variant identity, quantity operations and integer-paise totals remain consistent", () => {
+test("variant identity, quantity operations and rupee totals remain consistent", () => {
   const load = loader(),
     { createCartItem } = load("@/features/cart/store/cart-item");
   const {
@@ -742,12 +742,12 @@ test("scenario 4: variant image belongs to its snapshot and is never sent as cus
         variantSnapshot: {
           sku: p.variants[0].sku,
           name: p.variants[0].name,
-          price: 59900,
+          price: 599,
           attributes: p.variants[0].attributes,
           imageUrl: p.variants[0].imageUrl,
         },
         quantity: 1,
-        subtotal: 59900,
+        subtotal: 599,
       },
     ],
     payment: { method: "cod", status: "pending" },
@@ -792,20 +792,19 @@ test("scenario 6: success displays server subtotal, shipping, discount and grand
   });
   const pricing = {
     currency: "INR",
-    subtotal: 59900,
-    shippingFee: 5000,
-    discount: 10000,
-    grandTotal: 54900,
+    subtotal: 599,
+    shippingFee: 40,
+    discount: 100,
+    grandTotal: 539,
   };
   const serverPricing = load(
     "../server/src/modules/orders/utils/order-pricing.util",
   );
-  assert.equal(serverPricing.variantPriceToPaise(599), 59900);
+  assert.equal(serverPricing.validateVariantPrice(599), 599);
   assert.deepEqual(
     serverPricing.calculateOrderPricing(
-      [{ variantSnapshot: { price: 59900 }, quantity: 1 }],
-      5000,
-      10000,
+      [{ variantSnapshot: { price: 599 }, quantity: 1 }],
+      100,
     ),
     pricing,
   );
@@ -823,7 +822,12 @@ test("scenario 6: success displays server subtotal, shipping, discount and grand
             order: {
               orderNumber: "ORDER-TEST",
               pricing,
-              payment: { method, status: "pending" },
+              payment: {
+                method,
+                status: method === "partial_cod" ? "partially_paid" : "pending",
+                onlineAmount: method === "cod" ? 0 : 200,
+                codAmount: method === "partial_cod" ? 339 : 0,
+              },
             },
           },
           close() {},
@@ -839,7 +843,7 @@ test("scenario 6: success displays server subtotal, shipping, discount and grand
       "Continue shopping",
     ])
       assert.ok(markup.includes(label));
-    for (const amount of [599, 50, 100, 549])
+    for (const amount of [599, 40, 100, 539])
       assert.ok(markup.includes("₹" + amount));
     assert.equal(markup.includes("59,900"), false);
     assert.ok(
@@ -847,11 +851,55 @@ test("scenario 6: success displays server subtotal, shipping, discount and grand
         method === "cod"
           ? "Cash on Delivery"
           : method === "partial_cod"
-            ? "Partial Cash on Delivery"
-            : "UPI",
+            ? "Partial COD"
+            : "UPI Payment",
       ),
     );
+    if (method === "partial_cod") {
+      assert.ok(markup.includes("Paid Online"));
+      assert.ok(markup.includes("Pay on Delivery"));
+      assert.ok(markup.includes("Partially Paid"));
+    }
   }
+});
+
+test("historical phonepe order summaries render as UPI", () => {
+  delete global.window;
+  const React = require("react");
+  const { renderToStaticMarkup } = require("react-dom/server");
+  const load = loader({
+    "next/link": ({ children, href }) =>
+      React.createElement("a", { href }, children),
+  });
+  const markup = renderToStaticMarkup(
+    React.createElement(
+      load("@/features/checkout/components/CheckoutSuccess").CheckoutSuccess,
+      {
+        result: {
+          accessToken: "token",
+          order: {
+            orderNumber: "ORDER-HISTORICAL",
+            pricing: {
+              currency: "INR",
+              subtotal: 639,
+              shippingFee: 0,
+              discount: 0,
+              grandTotal: 639,
+            },
+            payment: {
+              method: "phonepe",
+              status: "paid",
+              onlineAmount: 639,
+              codAmount: 0,
+            },
+          },
+        },
+        close() {},
+      },
+    ),
+  );
+  assert.ok(markup.includes("UPI Payment"));
+  assert.equal(markup.includes("PhonePe"), false);
 });
 
 test("SKU cart lines resolve a fresh snapshot and preserve uploaded HTTPS URLs", async () => {

@@ -9,14 +9,11 @@ export const selectCartHydrated = (state: RootState) => state.cart.hydrated;
 export const selectCartItemCount = createSelector(selectCartItems, (items) =>
   items.reduce((total, item) => total + item.quantity, 0),
 );
-export const selectCartSubtotal = createSelector(
-  selectCartItems,
-  (items) =>
-    items.reduce(
-      (total, item) =>
-        total + Math.round(getCartItemPrice(item) * 100) * item.quantity,
-      0,
-    ) / 100,
+export const selectCartSubtotal = createSelector(selectCartItems, (items) =>
+  items.reduce(
+    (total, item) => total + getCartItemPrice(item) * item.quantity,
+    0,
+  ),
 );
 export const selectCartSavings = () => 0;
 export const selectCartIsEmpty = createSelector(

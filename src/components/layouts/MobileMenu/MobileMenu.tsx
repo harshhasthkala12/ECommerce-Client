@@ -15,6 +15,7 @@ import {
   type NavigationItem,
 } from "@/config/navigation";
 import { useAuthStatus } from "@/features/auth/store/auth-hooks";
+import { useWishlistProductIds } from "@/features/wishlist/store/wishlist-hooks";
 import { BrandLogo } from "../BrandLogo";
 import { Search } from "../Search/Search";
 import { useCategoryNavigation } from "@/hooks/category";
@@ -31,6 +32,7 @@ export function MobileMenu({ open, onClose }: MobileMenuProps) {
   const [selectedItem, setSelectedItem] = useState<NavigationItem | null>(null);
   const [submenuOpen, setSubmenuOpen] = useState(false);
   const isAuthenticated = useAuthStatus() === "authenticated";
+  const wishlistCount = useWishlistProductIds().length;
 
   const closeSubmenu = useCallback(() => {
     submenuOpenRef.current = false;
@@ -187,11 +189,16 @@ export function MobileMenu({ open, onClose }: MobileMenuProps) {
                       <Link
                         href={href}
                         onClick={closeMenu}
+                        aria-label={
+                          item.href === "/wishlist" && wishlistCount
+                            ? `Wishlist (${wishlistCount} saved items)`
+                            : undefined
+                        }
                         className="text-small hover:bg-muted flex min-h-12 items-center gap-3 rounded-lg px-3 font-medium"
                       >
                         <Icon
                           aria-hidden
-                          className="text-muted-foreground size-4.5"
+                          className={`size-4.5 ${item.href === "/wishlist" && wishlistCount ? "text-primary fill-current" : "text-muted-foreground"}`}
                           strokeWidth={1.6}
                         />
                         {item.label}

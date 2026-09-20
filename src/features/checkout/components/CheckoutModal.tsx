@@ -23,6 +23,13 @@ import {
   selectCartSubtotal,
 } from "@/features/cart";
 import { selectAuthStatus } from "@/features/auth/store/auth-slice";
+import {
+  initiatePhonePe,
+  isOnlinePaymentMethod,
+  preparePhonePePayment,
+  writePaymentRecovery,
+  type PaymentRecoveryState,
+} from "@/features/payment";
 import { selectActiveModal, setActiveModal } from "@/features/ui";
 import { useAppDispatch, useAppSelector } from "@/hooks";
 import { ApiError } from "@/services/api";
@@ -36,6 +43,7 @@ import type {
 
 import { CheckoutField } from "./CheckoutField";
 import { CheckoutSuccess } from "./CheckoutSuccess";
+import { useCheckoutDiscount } from "../use-checkout-discount";
 import {
   CustomizationUploadError,
   prepareOrderItems,
@@ -51,6 +59,11 @@ import {
   getOrderSubmissionKey,
   OrderSubmissionStorageError,
 } from "@/services/order/order-submission.storage";
+import {
+  createPhonePeRecovery,
+  handoffPhonePePayment,
+  redirectToPhonePe,
+} from "../phonepe-checkout";
 
 const optionalEmail = z
   .string()
@@ -88,13 +101,13 @@ const schema = z.discriminatedUnion("billingSame", [
     billingSame: z.literal(true),
     // Hidden billing fields must not prevent submission when shipping is used.
     billing: z.custom<z.infer<typeof addressSchema>>(),
-    paymentMethod: z.enum(["cod", "partial_cod"]),
+    paymentMethod: z.enum(["cod", "partial_cod", "upi"]),
   }),
   z.object({
     shipping: addressSchema,
     billingSame: z.literal(false),
     billing: addressSchema,
-    paymentMethod: z.enum(["cod", "partial_cod"]),
+    paymentMethod: z.enum(["cod", "partial_cod", "upi"]),
   }),
 ]);
 type CheckoutValues = z.infer<typeof schema>;
@@ -154,14 +167,25 @@ function errorMessage(error: unknown): string {
   return error.message;
 }
 
+function paymentErrorMessage(error: unknown): string {
+  const message =
+    error && typeof error === "object" && "message" in error
+      ? String(error.message)
+      : "We couldn't start your UPI payment.";
+  return `${message} Your order and cart are safe. Retry payment when you're ready.`;
+}
+
 export function CheckoutModal() {
   const dispatch = useAppDispatch();
   const store = useStore<RootState>();
   const open = useAppSelector(selectActiveModal) === "checkout";
   const items = useAppSelector(selectCartItems);
   const estimatedSubtotal = useAppSelector(selectCartSubtotal);
+  const discount = useCheckoutDiscount(items);
   const authStatus = useAppSelector(selectAuthStatus);
   const [result, setResult] = useState<OrderCreateResponse | null>(null);
+  const [phonePeRecovery, setPhonePeRecovery] =
+    useState<PaymentRecoveryState | null>(null);
   const [submitError, setSubmitError] = useState("");
   const [uploadLabel, setUploadLabel] = useState("");
   const [busy, setBusy] = useState(false);
@@ -186,11 +210,49 @@ export function CheckoutModal() {
     mode: "onBlur",
   });
   const billingSame = useWatch({ control, name: "billingSame" });
+  const paymentMethod = useWatch({ control, name: "paymentMethod" });
   const close = useCallback(() => {
     if (inFlight.current) return;
     if (result) setResult(null);
     dispatch(setActiveModal(null));
   }, [dispatch, result]);
+
+  const startPhonePeHandoff = useCallback(
+    async (recovery: PaymentRecoveryState) => {
+      // Retry must restore the token returned for this exact Order.
+      orderAccessTokenStorage.set(recovery.guestToken);
+      writePaymentRecovery(recovery);
+      await handoffPhonePePayment(recovery, {
+        initiate: async (orderNumber) =>
+          (await dispatch(initiatePhonePe(orderNumber)).unwrap()).response,
+        persist: (nextRecovery) => {
+          setPhonePeRecovery(nextRecovery);
+          writePaymentRecovery(nextRecovery);
+        },
+        redirect: redirectToPhonePe,
+      });
+    },
+    [dispatch],
+  );
+
+  const retryPhonePe = useCallback(async () => {
+    if (!phonePeRecovery || inFlight.current) return;
+    inFlight.current = true;
+    setBusy(true);
+    setSubmitError("");
+    let redirectStarted = false;
+    try {
+      await startPhonePeHandoff(phonePeRecovery);
+      redirectStarted = true;
+    } catch (error) {
+      setSubmitError(paymentErrorMessage(error));
+    } finally {
+      if (!redirectStarted) {
+        inFlight.current = false;
+        setBusy(false);
+      }
+    }
+  }, [phonePeRecovery, startPhonePeHandoff]);
 
   useEffect(() => {
     if (!open) return;
@@ -225,7 +287,7 @@ export function CheckoutModal() {
 
   const submit = handleSubmit(
     async (values) => {
-      if (inFlight.current || items.length === 0) {
+      if (inFlight.current || discount.applying || items.length === 0) {
         if (!items.length)
           setSubmitError(
             "Your cart is empty. Add an item before checking out.",
@@ -235,6 +297,8 @@ export function CheckoutModal() {
       inFlight.current = true;
       setBusy(true);
       setSubmitError("");
+      let phonePeOrderCreated = false;
+      let redirectStarted = false;
       try {
         const orderedItems: CartItem[] = items.map((item) => ({
           ...item,
@@ -292,6 +356,12 @@ export function CheckoutModal() {
             : {}),
           items: preparedItems,
           paymentMethod: values.paymentMethod,
+          ...(discount.quote
+            ? {
+                discountCode: discount.quote.appliedDiscount.title,
+                discountQuote: discount.quote.discountQuote,
+              }
+            : {}),
         };
         const submissionKey = await getOrderSubmissionKey(payload);
         // Completed upload URLs must survive a retry/reload before an order is sent.
@@ -307,6 +377,18 @@ export function CheckoutModal() {
         const response = await orderService.createOrder(payload, submissionKey);
         if (response.accessToken)
           orderAccessTokenStorage.set(response.accessToken);
+        if (isOnlinePaymentMethod(values.paymentMethod)) {
+          const recovery = createPhonePeRecovery(response);
+          phonePeOrderCreated = true;
+          setPhonePeRecovery(recovery);
+          dispatch(preparePhonePePayment(recovery));
+          writePaymentRecovery(recovery);
+          clearOrderSubmission();
+          uploadSession.current = null;
+          await startPhonePeHandoff(recovery);
+          redirectStarted = true;
+          return;
+        }
         dispatch(completeCheckout(orderedItems));
         clearOrphanedProductCustomizations(
           selectCartItems(store.getState()).map((item) => item.productId),
@@ -314,13 +396,20 @@ export function CheckoutModal() {
         dispatch(clearCheckoutDraft());
         reset();
         setResult(response);
+        discount.reset();
         clearOrderSubmission();
         uploadSession.current = null;
       } catch (error) {
-        setSubmitError(errorMessage(error));
+        setSubmitError(
+          phonePeOrderCreated
+            ? paymentErrorMessage(error)
+            : errorMessage(error),
+        );
       } finally {
-        inFlight.current = false;
-        setBusy(false);
+        if (!redirectStarted) {
+          inFlight.current = false;
+          setBusy(false);
+        }
         setUploadLabel("");
       }
     },
@@ -373,6 +462,13 @@ export function CheckoutModal() {
         </header>
         {result ? (
           <CheckoutSuccess result={result} close={close} />
+        ) : phonePeRecovery ? (
+          <PhonePeHandoff
+            redirecting={busy}
+            error={submitError}
+            retry={() => void retryPhonePe()}
+            cancel={close}
+          />
         ) : items.length === 0 ? (
           <div className="center flex-1 flex-col p-8 text-center">
             <ShoppingBag className="text-muted-foreground size-10" />
@@ -430,14 +526,25 @@ export function CheckoutModal() {
                   />
                   <PaymentOption
                     value="partial_cod"
-                    label="Partial cash on delivery"
+                    label="Partial COD (30% online, 70% on delivery)"
+                    register={register("paymentMethod")}
+                  />
+                  <PaymentOption
+                    value="upi"
+                    label="UPI"
                     register={register("paymentMethod")}
                   />
                 </div>
-                <p className="text-muted-foreground mt-3 text-xs">
-                  UPI will be available when secure payment processing is
-                  enabled.
-                </p>
+                {paymentMethod === "partial_cod" ? (
+                  <p className="text-muted-foreground mt-3 text-xs">
+                    Pay 30% now using UPI. The remaining 70% will be collected
+                    on delivery.
+                  </p>
+                ) : paymentMethod === "upi" ? (
+                  <p className="text-muted-foreground mt-3 text-xs">
+                    Pay securely using UPI after your order is created.
+                  </p>
+                ) : null}
               </Section>
               {submitError ? (
                 <div
@@ -453,10 +560,61 @@ export function CheckoutModal() {
               subtotal={estimatedSubtotal}
               submitting={isSubmitting || busy}
               uploadLabel={uploadLabel}
+              discount={discount}
+              onlinePayment={isOnlinePaymentMethod(paymentMethod)}
             />
           </form>
         )}
       </div>
+    </div>
+  );
+}
+
+function PhonePeHandoff({
+  redirecting,
+  error,
+  retry,
+  cancel,
+}: {
+  redirecting: boolean;
+  error: string;
+  retry: () => void;
+  cancel: () => void;
+}) {
+  return (
+    <div className="center flex-1 flex-col p-8 text-center">
+      {redirecting ? (
+        <>
+          <LoaderCircle className="text-primary size-9 animate-spin" />
+          <h3 className="font-display mt-4 text-2xl">Redirecting to UPI...</h3>
+          <p className="text-muted-foreground mt-2 max-w-md text-sm">
+            Keep this page open while the secure payment page loads.
+          </p>
+        </>
+      ) : (
+        <>
+          <h3 className="font-display text-2xl">Payment could not start</h3>
+          <p role="alert" className="text-danger mt-3 max-w-lg text-sm">
+            {error}
+          </p>
+          <div className="mt-6 flex flex-wrap justify-center gap-3">
+            <button
+              type="button"
+              onClick={retry}
+              className="button-base bg-primary text-primary-foreground rounded-full"
+            >
+              Retry Payment
+            </button>
+            <button
+              type="button"
+              onClick={cancel}
+              className="button-base border-border rounded-full border"
+            >
+              Cancel
+            </button>
+          </div>
+        </>
+      )}
     </div>
   );
 }
@@ -596,12 +754,22 @@ function Summary({
   subtotal,
   submitting,
   uploadLabel,
+  discount,
+  onlinePayment,
 }: {
   items: ReturnType<typeof selectCartItems>;
   subtotal: number;
   submitting: boolean;
   uploadLabel: string;
+  discount: ReturnType<typeof useCheckoutDiscount>;
+  onlinePayment: boolean;
 }) {
+  const pricing = discount.quote?.pricing ?? {
+    subtotal,
+    shippingFee: subtotal < 999 ? 40 : 0,
+    discount: 0,
+    grandTotal: subtotal + (subtotal < 999 ? 40 : 0),
+  };
   return (
     <aside className="border-border bg-muted/40 overflow-y-auto border-t p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] lg:border-t-0 lg:border-l lg:p-6">
       <h3 className="font-display text-xl">Order summary</h3>
@@ -677,19 +845,97 @@ function Summary({
           </li>
         ))}
       </ul>
-      <div className="border-border mt-5 border-t pt-4">
-        <div className="flex justify-between font-semibold">
-          <span>Estimated subtotal</span>
-          <span>{money.format(subtotal)}</span>
+      <div className="mt-5">
+        <label htmlFor="checkout-discount-code" className="text-sm font-medium">
+          Discount Code
+        </label>
+        <div className="mt-2 flex gap-2">
+          <input
+            id="checkout-discount-code"
+            type="text"
+            value={discount.code}
+            onChange={(event) => discount.edit(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === "Enter") {
+                event.preventDefault();
+                if (!submitting && !discount.applying) void discount.apply();
+              }
+            }}
+            disabled={submitting || discount.applying}
+            autoComplete="off"
+            autoCapitalize="none"
+            spellCheck={false}
+            maxLength={200}
+            aria-describedby="checkout-discount-message"
+            className="border-border bg-surface focus:border-primary min-h-11 min-w-0 flex-1 rounded-xl border px-3 text-sm outline-none"
+          />
+          <button
+            type="button"
+            onClick={discount.apply}
+            disabled={submitting || discount.applying || !discount.code}
+            className="button-base bg-primary text-primary-foreground rounded-xl disabled:opacity-50"
+          >
+            {discount.applying ? (
+              <LoaderCircle
+                aria-label="Validating discount"
+                className="size-4 animate-spin"
+              />
+            ) : (
+              "Apply"
+            )}
+          </button>
+          {discount.code ? (
+            <button
+              type="button"
+              onClick={discount.remove}
+              disabled={submitting || discount.applying}
+              className="text-muted-foreground min-h-11 px-1 text-xs underline"
+            >
+              Remove
+            </button>
+          ) : null}
         </div>
+        <p
+          id="checkout-discount-message"
+          role="status"
+          aria-live="polite"
+          className={`mt-2 text-xs ${discount.quote ? "text-success" : "text-danger"}`}
+        >
+          {discount.message}
+        </p>
+      </div>
+      <div className="border-border mt-5 border-t pt-4">
+        <dl className="space-y-2 text-sm tabular-nums">
+          <div className="flex justify-between">
+            <dt>Subtotal</dt>
+            <dd>{money.format(pricing.subtotal)}</dd>
+          </div>
+          <div className="flex justify-between">
+            <dt>Shipping</dt>
+            <dd>
+              {pricing.shippingFee === 0
+                ? "FREE"
+                : money.format(pricing.shippingFee)}
+            </dd>
+          </div>
+          <div className="flex justify-between">
+            <dt>Discount</dt>
+            <dd>−{money.format(pricing.discount)}</dd>
+          </div>
+          <div className="border-border flex justify-between border-t pt-3 font-semibold">
+            <dt>Total</dt>
+            <dd>{money.format(pricing.grandTotal)}</dd>
+          </div>
+        </dl>
         <p className="text-muted-foreground mt-2 text-xs">
-          Final pricing and shipping are calculated by the server when you place
-          the order.
+          {discount.quote
+            ? "Discount pricing is verified by the server."
+            : "Estimated pricing. Final prices are verified by the server when you place the order."}
         </p>
       </div>
       <button
         type="submit"
-        disabled={submitting}
+        disabled={submitting || discount.applying}
         className="button-base bg-primary text-primary-foreground mt-5 w-full rounded-full"
         aria-live="polite"
       >
@@ -698,6 +944,8 @@ function Summary({
             <LoaderCircle className="size-4 animate-spin" />
             {uploadLabel || "Placing Order..."}
           </>
+        ) : onlinePayment ? (
+          "Pay with UPI"
         ) : (
           "Place Order"
         )}

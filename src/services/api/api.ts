@@ -6,7 +6,7 @@ import axios, {
 
 import { env } from "@/config";
 
-import { parseApiError } from "./errors";
+import { ApiError, parseApiError } from "./errors";
 
 /** Placeholder for clearing auth state once authentication is implemented. */
 function handleUnauthorized(): void {
@@ -26,6 +26,14 @@ async function attachAccessToken(
   if (token) {
     config.headers = AxiosHeaders.from(config.headers);
     config.headers.set("Authorization", `Bearer ${token}`);
+  } else if (
+    config.url === "/wishlist" ||
+    config.url?.startsWith("/wishlist/")
+  ) {
+    throw new ApiError({
+      message: "Please log in to access your wishlist.",
+      status: 401,
+    });
   }
 
   return config;

@@ -21,8 +21,11 @@ export function getFirebaseAuth(): Auth {
 export async function getFirebaseIdToken(): Promise<string | null> {
   if (typeof window === "undefined") return null;
   try {
-    const user = getFirebaseAuth().currentUser;
-    return user ? user.getIdToken() : null;
+    const auth = getFirebaseAuth();
+    await auth.authStateReady();
+    const user = auth.currentUser;
+    // Firebase refreshes expired/soon-to-expire tokens; never use a stored token.
+    return user ? await user.getIdToken() : null;
   } catch {
     return null;
   }

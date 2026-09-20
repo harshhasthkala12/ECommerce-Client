@@ -10,6 +10,15 @@ import {
   CART_STORAGE_KEY,
 } from "@/features/cart/store/cart-storage";
 import { clearProductCustomization } from "@/features/products";
+import {
+  hydratePayment,
+  selectPaymentRecovery,
+} from "@/features/payment/store/payment.slice";
+import {
+  clearPaymentRecovery,
+  readPaymentRecovery,
+  writePaymentRecovery,
+} from "@/features/payment/store/payment-recovery.storage";
 
 import { makeStore, type AppStore } from "./store";
 
@@ -23,7 +32,11 @@ export function StoreProvider({ children }: StoreProviderProps) {
 
   useEffect(() => {
     store.dispatch(hydrateCart(readCartStorage()));
+    store.dispatch(hydratePayment(readPaymentRecovery()));
     let previous = store.getState().cart.items;
+    let previousPayment = JSON.stringify(
+      selectPaymentRecovery(store.getState()),
+    );
     const save = (items: typeof previous) => {
       try {
         writeCartStorage(items);
@@ -42,14 +55,27 @@ export function StoreProvider({ children }: StoreProviderProps) {
     save(previous);
     const unsubscribe = store.subscribe(() => {
       const cart = store.getState().cart;
-      if (!cart.hydrated || cart.items === previous) return;
-      if (save(cart.items)) {
-        const remaining = new Set(cart.items.map((item) => item.productId));
-        for (const item of previous)
-          if (!remaining.has(item.productId))
-            clearProductCustomization(item.productId);
+      if (cart.hydrated && cart.items !== previous) {
+        if (save(cart.items)) {
+          const remaining = new Set(cart.items.map((item) => item.productId));
+          for (const item of previous)
+            if (!remaining.has(item.productId))
+              clearProductCustomization(item.productId);
+        }
+        previous = cart.items;
       }
-      previous = cart.items;
+      const payment = selectPaymentRecovery(store.getState());
+      const serializedPayment = JSON.stringify(payment);
+      if (serializedPayment === previousPayment) return;
+      try {
+        if (payment) writePaymentRecovery(payment);
+        else clearPaymentRecovery();
+      } catch {
+        toast.error("Payment recovery details could not be saved.", {
+          id: "payment-storage",
+        });
+      }
+      previousPayment = serializedPayment;
     });
     const onStorage = (event: StorageEvent) => {
       if (

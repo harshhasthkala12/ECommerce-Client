@@ -6,6 +6,8 @@ const FALLBACK_ERROR_MESSAGE = "An unexpected API error occurred.";
 
 export class ApiError extends Error {
   readonly status: number | undefined;
+  readonly errorCode: string | undefined;
+  /** Compatibility alias for existing consumers. */
   readonly code: string | undefined;
   readonly details: ApiErrorPayload | undefined;
   readonly isCanceled: boolean;
@@ -13,6 +15,7 @@ export class ApiError extends Error {
   constructor({
     message,
     status,
+    errorCode,
     code,
     details,
     isCanceled = false,
@@ -20,6 +23,7 @@ export class ApiError extends Error {
   }: {
     message: string;
     status?: number;
+    errorCode?: string;
     code?: string;
     details?: ApiErrorPayload;
     isCanceled?: boolean;
@@ -28,7 +32,8 @@ export class ApiError extends Error {
     super(message, { cause });
     this.name = "ApiError";
     this.status = status;
-    this.code = code;
+    this.errorCode = errorCode ?? code;
+    this.code = this.errorCode;
     this.details = details;
     this.isCanceled = isCanceled;
   }
@@ -64,8 +69,9 @@ export function parseApiError(error: unknown): ApiError {
   return new ApiError({
     message: getErrorMessage(error),
     status: error.response?.status,
-    code: (() => {
+    errorCode: (() => {
       const payload = error.response?.data;
+      if (typeof payload?.errorCode === "string") return payload.errorCode;
       if (payload?.error && typeof payload.error === "object") {
         const code = payload.error.code;
         if (typeof code === "string") return code;

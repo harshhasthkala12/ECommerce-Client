@@ -1,14 +1,15 @@
 "use client";
 
 import { Heart } from "lucide-react";
-import toast from "react-hot-toast";
 import { useSyncExternalStore } from "react";
+import { useRouter } from "next/navigation";
 
 import { useAuthStatus } from "@/features/auth/store/auth-hooks";
-import { useAppDispatch } from "@/hooks/redux";
+import { useAppDispatch, useAppStore } from "@/hooks/redux";
 import { cn } from "@/utils/cn";
-import { useWishlistProductIds } from "./store/wishlist-hooks";
-import { toggleWishlistProduct } from "./store/wishlist-slice";
+import { useWishlistState, useWishlistError } from "./store/wishlist-hooks";
+import { changeWishlist, loadWishlist } from "./store/wishlist-slice";
+import { wishlistLoginUrl } from "./wishlist-login";
 
 const subscribeHydration = () => () => {};
 const clientHydrated = () => true;
@@ -32,51 +33,54 @@ export function ProductWishlistButton({
     serverHydrated,
   );
   const dispatch = useAppDispatch();
-  const saved = useWishlistProductIds().includes(productId);
+  const store = useAppStore();
+  const router = useRouter();
+  const handleError = useWishlistError();
+  const wishlist = useWishlistState();
+  const saved = wishlist.productIds.includes(productId);
   const isSaved = hydrated && status === "authenticated" && saved;
 
-  const toggle = () => {
+  const toggle = async () => {
     if (status === "idle") return;
     if (status !== "authenticated") {
-      toast.custom(
-        (notification) => (
-          <div
-            role="status"
-            aria-live="polite"
-            aria-atomic="true"
-            className={cn(
-              "glass text-foreground shadow-dropdown flex w-full max-w-sm items-center gap-3 rounded-xl px-5 py-4 text-sm",
-              notification.visible
-                ? "animate-fade-down"
-                : "animate-[fade-down_200ms_ease-in_reverse_both]",
-            )}
-          >
-            <Heart
-              aria-hidden
-              className="text-primary size-5 shrink-0 fill-current"
-            />
-            <span>
-              Please log in first to add this product to your wishlist.
-            </span>
-          </div>
-        ),
-        {
-          id: "wishlist-login",
-          position: "top-center",
-          duration: 3000,
-          removeDelay: 200,
-        },
-      );
+      router.push(wishlistLoginUrl(productId));
       return;
     }
-    dispatch(toggleWishlistProduct(productId));
+    const uid = store.getState().auth.user?.uid;
+    if (wishlist.status === "error" || wishlist.status === "idle") {
+      const loaded = await dispatch(loadWishlist());
+      if (loadWishlist.rejected.match(loaded)) {
+        if (store.getState().auth.user?.uid === uid && !loaded.meta.condition)
+          await handleError(loaded.error, productId);
+        return;
+      }
+    }
+    if (store.getState().auth.user?.uid !== uid) return;
+    const result = await dispatch(
+      changeWishlist({
+        productId,
+        saved: store.getState().wishlist.productIds.includes(productId),
+      }),
+    );
+    if (
+      changeWishlist.rejected.match(result) &&
+      !result.meta.condition &&
+      store.getState().auth.user?.uid === uid
+    )
+      await handleError(result.error, productId);
   };
 
   return (
     <button
       type="button"
       onClick={toggle}
-      disabled={!hydrated || status === "idle"}
+      disabled={
+        !hydrated ||
+        status === "idle" ||
+        wishlist.status === "loading" ||
+        wishlist.status === "saving"
+      }
+      aria-busy={wishlist.status === "saving"}
       aria-label={
         isSaved ? `Remove ${name} from wishlist` : `Save ${name} to wishlist`
       }

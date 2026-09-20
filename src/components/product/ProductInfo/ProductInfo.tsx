@@ -222,7 +222,7 @@ export function ProductInfo({
               : "Unavailable"}
         </button>
         <ProductWishlistButton
-          productId={productId}
+          productId={product._id}
           name={product.name}
           className="center border-border size-14 rounded-full border"
         />

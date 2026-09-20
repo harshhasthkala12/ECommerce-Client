@@ -1016,7 +1016,7 @@ Never send frontend-calculated totals as trusted values.
 
 # 23. Checkout Architecture
 
-Checkout is intentionally a **popup/modal**, not a separate page.
+Checkout is intentionally a **modal**, not a separate page.
 
 The user should remain on the shopping experience while checkout opens.
 
@@ -1236,26 +1236,45 @@ This means future product changes do not alter historical order information.
 
 # 31. Current Payment Methods
 
-Backend currently supports:
+The checkout currently exposes:
 
 ```text
-COD
-PARTIAL_COD
-UPI
+cod
+partial_cod
+upi
 ```
 
-Payment statuses:
+COD uses the existing in-modal Order confirmation. UPI and Partial COD create one durable Order, save its guest access token and backend-provided amount allocation in recovery, initiate that same Order through the PhonePe-backed endpoint, and perform a full-page redirect to the returned `tokenUrl`. Partial COD collects exactly 30% online through UPI and leaves 70% for delivery; the frontend displays the backend's `onlineAmount` and `codAmount` without recalculation.
+
+Canonical payment statuses are:
 
 ```text
+pending
+partially_paid
+paid
+failed
+refunded
+```
+
+The technical gateway attempt states remain:
+
+```text
+CREATED
 PENDING
-PAID
+COMPLETED
 FAILED
-REFUNDED
+EXPIRED
 ```
 
-Actual payment gateway integration has NOT been introduced yet.
+The only frontend return route is:
 
-Do not invent payment gateway functionality unless explicitly requested.
+```text
+/payment/status
+```
+
+It restores same-browser recovery and treats only the NestJS status response as payment authority. The redirect query is never proof of payment.
+
+Customers never select “PhonePe”; historical `phonepe` records are displayed as UPI. PhonePe remains the gateway implementation and the backend route names stay unchanged. The integration uses no PhonePe SDK, iframe or browser popup. Refunds have no frontend UI and are handled through the PhonePe Merchant Dashboard/backend operational process.
 
 ---
 
@@ -1410,6 +1429,12 @@ Frontend:
 * Checkout modal architecture
 * Guest checkout
 * Authenticated-user prefilling architecture
+* COD, Partial COD and UPI selection
+* Full-page UPI handoff through the PhonePe-backed endpoint
+* Redux plus localStorage payment recovery
+* Backend-authoritative `/payment/status` verification
+* Visibility/offline-aware page-scoped polling
+* Same-Order payment retry
 
 ---
 
@@ -1422,7 +1447,7 @@ Do not automatically introduce:
 * Kafka
 * Microservices
 * GraphQL
-* Payment gateway
+* Additional payment gateways or provider SDKs
 * Inventory reservation
 * Coupons
 * Notifications
@@ -1963,7 +1988,7 @@ Guest checkout is supported.
 
 ### Rule 9
 
-Checkout is a modal/popup, not a page.
+Checkout is a modal, not a page. UPI and Partial COD temporarily leave the site through a full-page PhonePe-gateway redirect; they never use a browser popup.
 
 ### Rule 10
 
@@ -2007,15 +2032,24 @@ Frontend environment:
 
 ```env
 NEXT_PUBLIC_API_URL=http://localhost:8080
+NEXT_PUBLIC_API_TIMEOUT_MS=15000
+NEXT_PUBLIC_PHONEPE_STATUS_ROUTE=/payment/status
+NEXT_PUBLIC_PHONEPE_REDIRECT_BEHAVIOR=full-page
+NEXT_PUBLIC_PHONEPE_POLL_INTERVAL_MS=3000
+NEXT_PUBLIC_PHONEPE_POLL_TIMEOUT_MS=120000
+NEXT_PUBLIC_PHONEPE_RECOVERY_MAX_AGE_MS=86400000
 ```
 
-Backend:
+`NEXT_PUBLIC_API_URL` is required. The remaining variables use the defaults shown. The live App Router return route is fixed at `/payment/status`, and redirect behavior is fixed to full-page navigation.
+
+Backend deployment alignment:
 
 ```env
 ORDER_ACCESS_SECRET=<configured in backend environment>
+PHONEPE_REDIRECT_URL_BASE=http://localhost:3000/payment/status
 ```
 
-Never commit secrets.
+The PhonePe webhook is backend-only at `POST /payments/phonepe/webhook`. Never place backend/PhonePe secrets in `NEXT_PUBLIC_*` variables and never commit secrets.
 
 ---
 
@@ -2032,7 +2066,7 @@ Advanced filters
 Product reviews
 Order history
 Guest order tracking
-Payment gateway
+Payment monitoring and operations
 Inventory integration
 Admin dashboard
 Coupons
@@ -2075,3 +2109,62 @@ The goal is not merely to make the feature work.
 The goal is to keep the entire e-commerce application:
 
 **fast + scalable + maintainable + aesthetically consistent + API-driven + production-ready.**
+
+---
+
+# 53. UPI and Partial COD Frontend Handover
+
+## Feature architecture
+
+```text
+Cart
+  -> CheckoutModal (RHF/Zod + uploads)
+  -> POST /orders (Idempotency-Key)
+  -> save X-Order-Access-Token recovery
+  -> POST /payments/phonepe/initiate
+  -> window.location.href = tokenUrl
+  -> /payment/status
+  -> GET /payments/phonepe/status/:orderNumber
+  -> canonical success or same-Order retry
+```
+
+The centralized Axios client, Redux store, existing cart persistence, checkout modal and Order service remain the architectural boundaries. Checkout submits `cod`, `partial_cod`, or `upi`; PhonePe is the gateway behind both online methods. Recovery is local to the browser and survives refresh/restart within the configured age. Polling exists only on the status page, pauses while hidden/offline, and keeps its original timeout budget.
+
+Payment status and the Partial COD amount split are always backend-authoritative. Canonical statuses are `pending`, `partially_paid`, `paid`, `failed`, and `refunded`; `partially_paid` is terminal for Partial COD. The frontend never trusts redirect parameters, calculates the 30%/70% amounts, calls PhonePe status directly, creates a replacement Order during retry, or persists the private `tokenUrl`.
+
+## Development setup
+
+1. Configure `NEXT_PUBLIC_API_URL` for the NestJS backend.
+2. Keep `NEXT_PUBLIC_PHONEPE_STATUS_ROUTE=/payment/status` and `NEXT_PUBLIC_PHONEPE_REDIRECT_BEHAVIOR=full-page`.
+3. Configure optional polling/recovery timings only when the deployment has an explicit operational requirement.
+4. Configure backend `PHONEPE_REDIRECT_URL_BASE` to the exact frontend `/payment/status` URL.
+5. Start the applications separately with the frontend on port 3000 and backend on port 8080 for local development.
+
+No PhonePe server credential belongs in the frontend environment.
+
+## Payment verification commands
+
+```powershell
+npm run typecheck
+npm run build
+node tests/payment-regression.cjs
+node tests/phonepe-checkout-regression.cjs
+node tests/payment-status-regression.cjs
+node tests/payment-resilience-regression.cjs
+node tests/checkout-regression.cjs
+node tests/checkout-discount-regression.cjs
+node tests/product-workflow-regression.cjs
+git diff --check
+```
+
+All payment-gateway tests use mocks. Real UPI and Partial COD sandbox transactions are manual deployment gates.
+
+## Payment documentation
+
+* [Authoritative frontend payment module](docs/payments/FRONTEND_PAYMENT_MODULE.md)
+* [Go-live and rollback guide](docs/payments/FRONTEND_GO_LIVE_GUIDE.md)
+* [Manual QA checklist](docs/payments/FRONTEND_PHONEPE_CHECKLIST.md)
+* [Integration audit and phased plan](docs/payments/FRONTEND_PHONEPE_INTEGRATION_PLAN.md)
+* [Append-only implementation log](docs/payments/FRONTEND_IMPLEMENTATION_LOG.md)
+
+Use the go-live guide and QA checklist together for deployment sign-off.

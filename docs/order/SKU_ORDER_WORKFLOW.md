@@ -45,7 +45,7 @@ The service queries products in one batch using `variants.sku`, resolves the act
 variantSnapshot: {
   sku: variant.sku,
   name: variant.name,
-  price, // existing rupee-to-paise conversion
+  price, // captured integer INR rupees; never multiplied by 100
   attributes,
   ...(variant.imageUrl ? { imageUrl: variant.imageUrl } : {}),
 }
@@ -58,9 +58,9 @@ The following mechanisms are unchanged:
 - Scoped idempotency hashes, request fingerprints, replay, and conflict detection.
 - Guest access-token derivation/storage checks and authenticated customer linkage.
 - Order-number generation and duplicate-insert handling.
-- Catalog rupees converted once to Order integer INR paise.
-- Subtotal, shipping, discount, and grand-total calculation.
 - Existing repository access scoping, list/detail APIs, and customer history.
+
+Pricing is now integer INR rupees throughout the order workflow. Static shipping and backend-validated discounts are documented in [Production pricing, shipping and discounts](PRODUCTION_PRICING.md); they do not change SKU selection, item identity, snapshots' field shape or customization.
 
 ## Deployment and compatibility
 

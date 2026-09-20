@@ -7,62 +7,70 @@ export const metadata = {
 
 const page = () => {
   return (
-    <div className="flex flex-col space-y-8 mx-auto max-w-screen-xl justify-center my-10 px-4">
+    <div className="mx-auto my-10 flex max-w-screen-xl flex-col justify-center space-y-8 px-4">
       {/* Header Section */}
-      <h1 className="font-serif font-extrabold text-3xl text-center text-[#BD1818] mb-4">
+      <h1 className="mb-4 text-center font-serif text-3xl font-extrabold text-[#BD1818]">
         Welcome to HarshHasthkala!
       </h1>
-      <p className="text-lg text-center text-gray-600">
+      <p className="text-center text-lg text-gray-600">
         Your one-stop shop for all handcrafted arts and crafts.
       </p>
 
       {/* Payment Section */}
-      <div className="bg-[#FFE5E5] p-6 rounded-lg shadow-md">
-        <h2 className="font-serif font-bold text-2xl text-[#BD1818] mb-3 text-center">
-          We Accept All Forms of Payment
+      <div className="rounded-lg bg-[#FFE5E5] p-6 shadow-md">
+        <h2 className="mb-3 text-center font-serif text-2xl font-bold text-[#BD1818]">
+          Payment Options
         </h2>
-        <p className="text-base text-gray-700 mb-6 text-center">
-          We strive to offer you a convenient and secure shopping experience. Choose your preferred payment method at checkout:
+        <p className="mb-6 text-center text-base text-gray-700">
+          We strive to offer you a convenient and secure shopping experience.
+          Choose your preferred payment method at checkout:
         </p>
 
         {/* Payment Methods List */}
-        <ul className="list-disc list-inside text-gray-700 space-y-2">
+        <ul className="list-inside list-disc space-y-2 text-gray-700">
           <li>
-            <span className="font-semibold">Credit Card:</span> We accept all major credit cards for a quick and secure payment.
+            <span className="font-semibold">Cash on Delivery (COD):</span> Pay
+            in cash upon receiving your order (subject to location and minimum
+            order value).
           </li>
           <li>
-            <span className="font-semibold">Debit Card:</span> Use your debit card for a seamless purchasing experience.
+            <span className="font-semibold">Partial COD:</span> Pay 30% now
+            using UPI. The remaining 70% will be collected on delivery.
           </li>
           <li>
-            <span className="font-semibold">Net Banking:</span> Pay directly from your bank account using our secure net banking gateway.
-          </li>
-          <li>
-            <span className="font-semibold">Wallet:</span> Make payments using popular wallets like PhonePe, Paytm for added ease.
-          </li>
-          <li>
-            <span className="font-semibold">Cash on Delivery (COD):</span> Pay in cash upon receiving your order (subject to location and minimum order value).
+            <span className="font-semibold">UPI:</span> Pay the full online
+            amount securely using your preferred UPI app.
           </li>
         </ul>
 
         {/* Notes Section */}
         <div className="mt-8">
-          <h3 className="font-serif font-bold text-xl text-[#BD1818]">Please note:</h3>
-          <p className="text-gray-700 mt-2">
-            We take all necessary precautions to ensure your payment information remains secure.
+          <h3 className="font-serif text-xl font-bold text-[#BD1818]">
+            Please note:
+          </h3>
+          <p className="mt-2 text-gray-700">
+            We take all necessary precautions to ensure your payment information
+            remains secure.
           </p>
-          <p className="text-gray-700 mt-2">
-            Any additional terms or conditions related to a specific payment method will be presented at checkout.
+          <p className="mt-2 text-gray-700">
+            Any additional terms or conditions related to a specific payment
+            method will be presented at checkout.
           </p>
-          <p className="text-gray-700 mt-2">
-            For any questions regarding our payment policy, please don&apos;t hesitate to contact us.
+          <p className="mt-2 text-gray-700">
+            For any questions regarding our payment policy, please don&apos;t
+            hesitate to contact us.
           </p>
         </div>
       </div>
 
       {/* Closing Section */}
-      <div className="text-center mt-10">
-        <h4 className="font-serif font-bold text-xl text-[#BD1818]">Happy Shopping!</h4>
-        <h4 className="font-serif font-bold text-xl text-[#BD1818]">HarshHasthkala</h4>
+      <div className="mt-10 text-center">
+        <h4 className="font-serif text-xl font-bold text-[#BD1818]">
+          Happy Shopping!
+        </h4>
+        <h4 className="font-serif text-xl font-bold text-[#BD1818]">
+          HarshHasthkala
+        </h4>
       </div>
     </div>
   );
