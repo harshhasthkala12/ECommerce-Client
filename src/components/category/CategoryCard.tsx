@@ -19,7 +19,7 @@ export function CategoryCard({
   return (
     <article className="group min-w-0">
       <Link
-        href={categoryHref(category.slug)}
+        href={categoryHref(category.slug, category.level)}
         className="focus-visible:ring-ring block rounded-2xl focus-visible:ring-2 focus-visible:ring-offset-4 focus-visible:outline-none"
       >
         <div className="bg-muted relative aspect-[4/3] overflow-hidden rounded-2xl">
@@ -76,7 +76,7 @@ export function CategoryCard({
             {children.map((child) => (
               <div key={child.id} className="contents">
                 <Link
-                  href={categoryHref(child.slug)}
+                  href={categoryHref(child.slug, child.level)}
                   className="border-border hover:border-primary/35 hover:bg-muted inline-flex min-h-11 items-center rounded-full border px-4 text-sm transition-colors"
                 >
                   {child.name}
@@ -84,7 +84,7 @@ export function CategoryCard({
                 {child.children.map((subcategory) => (
                   <Link
                     key={subcategory.id}
-                    href={categoryHref(subcategory.slug)}
+                    href={categoryHref(subcategory.slug, subcategory.level)}
                     className="text-muted-foreground hover:text-foreground decoration-border inline-flex min-h-11 items-center px-2 text-xs underline underline-offset-4"
                   >
                     {subcategory.name}

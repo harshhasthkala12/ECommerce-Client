@@ -10,7 +10,7 @@ export function BrandStory() {
       aria-labelledby="story-title"
     >
       <div className="container-wrapper grid items-center gap-9 sm:gap-12 lg:grid-cols-2 lg:gap-20">
-        <div className="relative mx-auto aspect-[4/5] w-full max-w-xl overflow-hidden rounded-2xl">
+        <div className="relative mx-auto aspect-4/4 w-full max-w-xl overflow-hidden rounded-2xl">
           <Image
             src={homeImages.story}
             alt="An artisan carefully tying ribbon around a handmade gift box"

@@ -1,19 +1,6 @@
 import type { Metadata } from "next";
-import { Fraunces, Work_Sans } from "next/font/google";
 import { Mail, Phone, MapPin, ArrowRight, HelpCircle } from "lucide-react";
 import FAQAccordion from "./FAQAccordion";
-
-const fraunces = Fraunces({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
-  variable: "--font-fraunces",
-});
-
-const workSans = Work_Sans({
-  subsets: ["latin"],
-  weight: ["400", "500", "600"],
-  variable: "--font-work-sans",
-});
 
 export const metadata: Metadata = {
   title: "FAQs | Harsh Hasthkala",
@@ -81,12 +68,12 @@ const FAQ_DATA: FaqItem[] = [
 export default function FAQPage() {
   return (
     <div
-      className={`${fraunces.variable} ${workSans.variable} min-h-screen bg-[#FBF3E9] text-[#2B1F1B]`}
+      className="min-h-screen bg-[#FBF3E9] text-[#2B1F1B]"
     >
       <style>{`
-        .font-serif-brand { font-family: var(--font-fraunces), serif; }
-        .font-sans-brand { font-family: var(--font-work-sans), sans-serif; }
-      `}</style>
+  .font-serif-brand { font-family: Georgia, "Times New Roman", serif; }
+  .font-sans-brand { font-family: Arial, Helvetica, sans-serif; }
+`}</style>
 
       <div className="font-sans-brand">
         {/* Hero */}
