@@ -12,6 +12,12 @@ const live = await Promise.all(
     return (await response.json()).data;
   }),
 );
+const liveChildren = await fetch(
+  `${apiUrl}/categories/gift-for-her/children`,
+).then(async (response) => {
+  assert.equal(response.status, 200);
+  return (await response.json()).data;
+});
 const target = await fetch(`${debugOrigin}/json/new?about:blank`, {
   method: "PUT",
 }).then((r) => r.json());
@@ -116,8 +122,17 @@ try {
     assert.ok(requests.includes(`${apiUrl}/categories?level=${level}`));
   assert.ok(
     await evaluate(
-      `Array.from(${section("categories-title")}.querySelectorAll('a')).every(e => e.getAttribute('href').startsWith('/category/'))`,
+      `Array.from(${section("categories-title")}.querySelectorAll('a')).every(e => e.getAttribute('href').startsWith('/categories/'))`,
     ),
+  );
+  assert.ok(
+    await evaluate(
+      `Array.from(${section("occasion-title")}.querySelectorAll('article > a')).every(e => e.getAttribute('href').startsWith('/category/'))`,
+    ),
+  );
+  await until(
+    `document.querySelector('nav[aria-label="Primary navigation"] a[href="/categories"]')?.parentElement?.querySelectorAll('a[href^="/categories/"]').length === ${live[0].length}`,
+    "desktop category navigation links",
   );
   console.log(
     `PASS: live homepage ${live[0].length} root categories, ${live[1].length} occasions; level URLs and canonical links`,
@@ -141,6 +156,29 @@ try {
       deviceScaleFactor: 1,
       mobile: width < 640,
     });
+    if (width === 390) {
+      await until(
+        `document.querySelector('button[aria-label="Open navigation"]') !== null`,
+        "mobile header",
+      );
+      await evaluate(
+        `document.querySelector('button[aria-label="Open navigation"]').click()`,
+      );
+      await until(
+        `Array.from(document.querySelectorAll('nav[aria-label="Mobile navigation"] button')).some(e => e.textContent.trim() === 'Categories')`,
+        "mobile categories menu",
+      );
+      await evaluate(
+        `Array.from(document.querySelectorAll('nav[aria-label="Mobile navigation"] button')).find(e => e.textContent.trim() === 'Categories').click()`,
+      );
+      await until(
+        `document.querySelector('nav[aria-label="Categories navigation"]')?.querySelectorAll('a[href^="/categories/"]').length === ${live[0].length}`,
+        "mobile category navigation links",
+      );
+      await evaluate(
+        `document.querySelector('button[aria-label="Close navigation"]').click()`,
+      );
+    }
     for (const count of [2, 3, 5, 8]) {
       const fixtures = Array.from({ length: count }, (_, index) => ({
         id: `fixture-${index}`,
@@ -192,7 +230,7 @@ try {
 
   await call("Page.navigate", { url: `${origin}/category/gift-for-her` });
   await until(
-    "document.querySelector('#child-categories')?.querySelectorAll('article').length === 4",
+    `document.querySelector('#child-categories')?.querySelectorAll('article').length === ${liveChildren.length}`,
     "live children page",
   );
   assert.equal(
@@ -205,9 +243,11 @@ try {
     ),
     false,
   );
-  console.log("PASS: level 1 shows four live children and no products/filters");
+  console.log(
+    `PASS: level 1 shows ${liveChildren.length} live children and no products/filters`,
+  );
   await call("Page.navigate", {
-    url: `${origin}/category/wallet-card?sort=price_asc`,
+    url: `${origin}/categories/wallet-card?sort=price_asc`,
   });
   await until(
     "document.querySelector('#products')?.textContent.includes('No products found')",
@@ -231,17 +271,20 @@ try {
   console.log(
     "PASS: level 0 retains product grid, sort, search, filters, and product empty state",
   );
-  const redirect = await fetch(
+  const productRoute = await fetch(
     `${origin}/categories/wallet-card?sort=price_asc`,
     { redirect: "manual" },
   );
-  assert.equal(redirect.status, 308);
-  assert.ok(
-    redirect.headers
-      .get("location")
-      .endsWith("/category/wallet-card?sort=price_asc"),
+  assert.equal(productRoute.status, 200);
+  assert.equal(productRoute.headers.get("location"), null);
+  await call("Page.navigate", {
+    url: `${origin}/categories/acrylic-cassette-transparent`,
+  });
+  await until(
+    "document.querySelector('#products') !== null",
+    "acrylic category product page",
   );
-  console.log("PASS: legacy route 308 preserves query parameters");
+  console.log("PASS: both level 0 routes show product pages without redirects");
   assert.deepEqual(exceptions, []);
   assert.deepEqual(
     consoleErrors.filter(

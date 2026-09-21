@@ -55,8 +55,8 @@ export function CartDrawer() {
         role="dialog"
         aria-modal="true"
         aria-labelledby="cart-drawer-title"
-        className={`bg-surface shadow-modal absolute inset-y-0 right-0 flex w-full max-w-md flex-col transition-transform duration-300 ease-out ${open ? "translate-x-0" : "translate-x-full"}`}
-      >
+        className={`bg-surface shadow-modal absolute inset-y-0 right-0 flex w-[90vw] sm:max-w-md flex-col transition-transform duration-300 ease-out ${open ? "translate-x-0" : "translate-x-full"
+          }`}      >
         <header className="border-border flex h-18 shrink-0 items-center justify-between border-b px-5">
           <h2 id="cart-drawer-title" className="font-display text-2xl">
             Your bag

@@ -34,7 +34,7 @@ export function Hero() {
                 Shop gifts <ArrowRight aria-hidden className="size-4" />
               </Link>
               <Link
-                href={categoryHref("personalized")}
+                href={categoryHref("personalized", 1)}
                 className="button-base border-border bg-surface text-foreground hover:bg-background w-full border px-5 min-[390px]:w-auto sm:px-6"
               >
                 Explore personalisation

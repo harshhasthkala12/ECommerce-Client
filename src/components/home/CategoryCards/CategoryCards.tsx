@@ -91,7 +91,7 @@ export function CategoryCards({
           className="w-24 shrink-0 snap-start sm:w-28 lg:w-32 xl:w-34"
         >
           <Link
-            href={categoryHref(category.slug)}
+            href={categoryHref(category.slug, category.level)}
             aria-label={`Shop the ${category.name} collection`}
             className="group focus-visible:ring-ring flex min-h-11 cursor-pointer flex-col items-center rounded-xl text-center outline-none focus-visible:ring-2 focus-visible:ring-offset-4"
           >

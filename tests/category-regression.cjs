@@ -195,12 +195,19 @@ test("level query keys differ and cancellation reaches the shared service", asyn
   assert.deepEqual(requests[0], [{ level: 0 }, { signal }]);
 });
 
-async function renderPage(record, children = []) {
+async function renderPage(
+  record,
+  children = [],
+  kind = record.level === 0 ? "products" : "children",
+  productFailureStatus,
+) {
   const calls = [];
+  const { ApiError } = loader()("@/services/api/errors");
   const component = (name) => () =>
     React.createElement("div", { "data-component": name });
   const load = loader({
     ...transport,
+    "@/services/api/errors": { ApiError },
     "@/services/category": {
       categoryService: {
         getCategoryBySlug: async (...args) => {
@@ -209,11 +216,24 @@ async function renderPage(record, children = []) {
         },
         getCategoryProducts: async (...args) => {
           calls.push(["products", ...args]);
+          if (productFailureStatus)
+            throw new ApiError({
+              message: "Category products failed",
+              status: productFailureStatus,
+            });
           return { data: envelope({ products: [], pagination: { total: 0 } }) };
         },
         getCategoryChildren: async (...args) => {
           calls.push(["children", ...args]);
           return envelope(children);
+        },
+      },
+    },
+    "@/services/product": {
+      productService: {
+        getProducts: async (...args) => {
+          calls.push(["productFallback", ...args]);
+          return { data: envelope({ products: [], pagination: { total: 0 } }) };
         },
       },
     },
@@ -223,11 +243,14 @@ async function renderPage(record, children = []) {
       ),
     ),
   });
-  const Page = load("@/app/category/[slug]/page").default;
+  const Page = load(
+    "@/components/category/CategoryDetailPage",
+  ).CategoryDetailPage;
   const html = renderToStaticMarkup(
     await Page({
       params: Promise.resolve({ slug: record.slug }),
       searchParams: Promise.resolve({ sort: "price_asc", category: "ignored" }),
+      kind,
     }),
   );
   return { html, calls };
@@ -257,7 +280,7 @@ test("positive levels render fetched children without products, filters, or sort
     calls.map(([name]) => name),
     ["detail", "children"],
   );
-  assert.ok(html.includes('href="/category/category-0"'));
+  assert.ok(html.includes('href="/categories/category-0"'));
   assert.ok(html.includes('id="child-categories"'));
   for (const name of ["ProductGrid", "ProductFilters", "SortSelect"])
     assert.equal(html.includes(`data-component="${name}"`), false);
@@ -286,14 +309,38 @@ test("404 category detail uses the existing not-found boundary", async () => {
       },
     },
     "@/components/product": {},
+    "@/services/product": { productService: {} },
   });
   await assert.rejects(
-    load("@/app/category/[slug]/page").default({
+    load("@/components/category/CategoryDetailPage").CategoryDetailPage({
       params: Promise.resolve({ slug: "missing" }),
       searchParams: Promise.resolve({}),
+      kind: "products",
     }),
     /NOT_FOUND/,
   );
+});
+
+test("category route families reject the opposite level", async () => {
+  await assert.rejects(renderPage(category(0), [], "children"), /NOT_FOUND/);
+  await assert.rejects(renderPage(category(1), [], "products"), /NOT_FOUND/);
+  const { categoryHref } = loader()("@/lib/category");
+  assert.equal(categoryHref("gift / her", 1), "/category/gift%20%2F%20her");
+  assert.equal(
+    categoryHref("acrylic-cassette-transparent", 0),
+    "/categories/acrylic-cassette-transparent",
+  );
+});
+
+test("a server failure in slug products uses the existing ID filtered catalog", async () => {
+  const { html, calls } = await renderPage(category(0), [], "products", 500);
+  assert.deepEqual(
+    calls.map(([name]) => name),
+    ["detail", "products", "productFallback"],
+  );
+  assert.equal(calls[2][1].category, "id-0");
+  assert.ok(html.includes('id="products"'));
+  await assert.rejects(renderPage(category(0), [], "products", 400));
 });
 
 test("shared product filters show only roots and keep search when category selection is hidden", () => {
@@ -360,8 +407,36 @@ test("homepage cards handle loading, error, empty, exact level selection, and ar
     };
     const html = render();
     assert.equal((html.match(/<article/g) ?? []).length, count);
+    assert.ok(html.includes('href="/category/category-1"'));
     assert.equal(html.includes("Category 0"), false);
     assert.ok(html.includes("7 Products"));
   }
   assert.ok(levels.every((level) => level === 1));
+});
+
+test("homepage circles and category navigation link level zero to the plural route", () => {
+  const roots = [category(0), category(1)];
+  const load = loader({
+    ...transport,
+    "@/hooks/category": {
+      useCategories: () => ({ data: envelope(roots) }),
+    },
+  });
+  const { CategoryCards } = load(
+    "@/components/home/CategoryCards/CategoryCards",
+  );
+  const html = renderToStaticMarkup(
+    React.createElement(CategoryCards, { level: 0 }),
+  );
+  assert.ok(html.includes('href="/categories/category-0"'));
+  assert.equal(html.includes('href="/category/category-1"'), false);
+
+  const navigation = loader({
+    "./useCategories": { useCategories: () => ({ data: envelope(roots) }) },
+    "@/config/navigation": {
+      navigationItems: [{ label: "Categories", href: "/categories" }],
+    },
+  })("@/hooks/category/useCategoryNavigation").useCategoryNavigation();
+  assert.equal(navigation[0].groups[0].links[0].href, "/categories/category-0");
+  assert.equal(navigation[0].groups[0].links.length, 1);
 });

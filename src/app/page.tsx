@@ -23,7 +23,11 @@ export default function Home() {
       <FeaturedCategories />
       <BrandStory />
       <FeaturedProducts />
-      <PersonalizedBanner />
+
+      <div className="hidden lg:block">
+        <PersonalizedBanner />
+      </div>
+
       <NewArrivals />
       <OccasionCollections />
       <Testimonials />

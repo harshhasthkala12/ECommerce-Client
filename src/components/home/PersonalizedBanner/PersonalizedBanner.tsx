@@ -31,7 +31,7 @@ export function PersonalizedBanner() {
             together by hand.
           </p>
           <Link
-            href={categoryHref("personalized")}
+            href={categoryHref("personalized", 1)}
             className="button-base bg-surface text-foreground hover:bg-background mt-8 w-full self-start px-6 min-[390px]:w-auto"
           >
             Create your gift <ArrowRight aria-hidden className="size-4" />

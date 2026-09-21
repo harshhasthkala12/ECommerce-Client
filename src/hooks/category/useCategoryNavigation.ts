@@ -20,7 +20,7 @@ export function useCategoryNavigation(): readonly NavigationItem[] {
                   title: "Shop by collection",
                   links: roots.map((category) => ({
                     label: category.name,
-                    href: categoryHref(category.slug),
+                    href: categoryHref(category.slug, category.level),
                   })),
                 },
               ]

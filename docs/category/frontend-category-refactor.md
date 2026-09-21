@@ -1,5 +1,7 @@
 # Frontend Category Refactor
 
+> Routing update (2026-09-21): The singular-only URL and permanent redirect described below were superseded by [Category routing architecture](category-routing.md). Level-0 product categories now use `/categories/[slug]`; positive-level child-category pages use `/category/[slug]`. This document remains the record of the 2026-09-16 implementation.
+
 Implementation date: 2026-09-16. Paths are relative to this frontend repository. This document describes the hierarchy refactor in the current working tree. The older [frontend category audit](frontend-category.md) describes the implementation before this change.
 
 ## Scope and hierarchy rules
