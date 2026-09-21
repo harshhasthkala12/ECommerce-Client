@@ -4,16 +4,11 @@ import { Star } from "lucide-react";
 import { useMemo, useState, type Dispatch, type SetStateAction } from "react";
 import toast from "react-hot-toast";
 
-import {
-  addItem,
-  cartReducer,
-  createCartItem,
-  selectCartState,
-} from "@/features/cart";
+import { addItem, cartReducer, selectCartState } from "@/features/cart";
 import { writeCartStorage } from "@/features/cart/store/cart-storage";
 import { setActiveModal } from "@/features/ui";
 import { useAppDispatch, useAppSelector } from "@/hooks/redux";
-import type { Product, ProductVariant } from "@/types";
+import type { CartItem, Product, ProductVariant } from "@/types";
 import type { StoredProductCustomization } from "@/features/products";
 import {
   clearProductCustomization,
@@ -28,7 +23,11 @@ import { VariantSelector } from "../VariantSelector/VariantSelector";
 import { CustomizationInputs } from "../Customization/CustomizationInputs";
 import { ShareButton } from "../ShareButton/ShareButton";
 import { ProductWishlistButton } from "@/features/wishlist/ProductWishlistButton";
-import { getProductPrice } from "@/lib/product";
+import {
+  getProductImage,
+  getProductPrice,
+  isProductPrice,
+} from "@/lib/product";
 
 export function ProductInfo({
   product,
@@ -54,13 +53,15 @@ export function ProductInfo({
   const [added, setAdded] = useState(false);
 
   const price = getProductPrice(product, selectedVariant);
-  const needsVariant = product.variants.length > 0;
   const productId = product.productId || product._id;
 
   const canBuy =
     ready &&
     product.isAvailable &&
-    (!needsVariant || Boolean(selectedVariant?.isActive));
+    Boolean(selectedVariant?.isActive) &&
+    selectedVariant?.isAvailable !== false &&
+    Boolean(selectedVariant?.sku) &&
+    isProductPrice(price);
 
   const ratingLabel = useMemo(
     () =>
@@ -78,7 +79,7 @@ export function ProductInfo({
       toast.error("Enter a valid Spotify song or playlist URL.");
       return;
     }
-    if (needsVariant && !selectedVariant) {
+    if (!selectedVariant) {
       if (process.env.NODE_ENV === "development")
         console.debug(
           "[cart] Add to Bag stopped: product has variants but no variant is selected.",
@@ -87,8 +88,6 @@ export function ProductInfo({
       toast.error("Please choose an option before adding to your bag.");
       return;
     }
-
-    const cartItem = createCartItem(product, selectedVariant, customization);
 
     if (!canBuy) {
       if (process.env.NODE_ENV === "development")
@@ -100,15 +99,30 @@ export function ProductInfo({
       return;
     }
 
-    if (!cartItem) {
-      if (process.env.NODE_ENV === "development")
-        console.debug(
-          "[cart] Add to Bag stopped: cart-item validation rejected the product.",
-          { productId, product, selectedVariant },
-        );
-      toast.error("This product cannot be added right now.");
-      return;
-    }
+    // Preserve the existing SKU-only cart shape without requiring a catalog variant ID.
+    const cartItem: CartItem = {
+      productId: product._id || productId,
+      variantSku: selectedVariant.sku,
+      quantity: 1,
+      product: {
+        name: product.name,
+        slug: product.slug,
+        price,
+        image: getProductImage(product, selectedVariant),
+      },
+      customization: {
+        ...(product.customization.text && customization.text.trim()
+          ? { text: customization.text }
+          : {}),
+        ...(product.customization.images && customization.images.length
+          ? { images: [...customization.images] }
+          : {}),
+        ...(product.customization.spotifyLink &&
+        customization.spotifyLink.trim()
+          ? { spotifyLink: customization.spotifyLink.trim() }
+          : {}),
+      },
+    };
 
     try {
       writeCartStorage(cartReducer(cart, addItem(cartItem)).items);
@@ -124,7 +138,7 @@ export function ProductInfo({
 
     toast.success(`${product.name} added to your bag`);
 
-    // Open the same cart sidebar used by CartButton
+    // Product adds open the global cart drawer; the header bag link navigates to /cart.
     dispatch(setActiveModal("cart"));
 
     window.setTimeout(() => setAdded(false), 1800);
@@ -189,7 +203,9 @@ export function ProductInfo({
             ...emptyProductCustomization,
             selectedVariantSku: selectedVariant?.sku ?? "",
           });
-          clearProductCustomization(productId);
+          clearProductCustomization(product._id);
+          if (product.productId !== product._id)
+            clearProductCustomization(product.productId);
         }}
       />
       <div className="mt-8 flex gap-3">
@@ -206,7 +222,7 @@ export function ProductInfo({
               : "Unavailable"}
         </button>
         <ProductWishlistButton
-          productId={productId}
+          productId={product._id}
           name={product.name}
           className="center border-border size-14 rounded-full border"
         />

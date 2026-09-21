@@ -7,6 +7,7 @@ import dynamic from "next/dynamic";
 import { StoreProvider } from "@/store";
 import { CartDrawer } from "@/features/cart/components/CartDrawer";
 import { AuthProvider } from "@/features/auth";
+import { WishlistSync } from "@/features/wishlist/WishlistSync";
 
 import { QueryProvider } from "./QueryProvider";
 
@@ -23,6 +24,7 @@ export function AppProviders({ children }: AppProvidersProps) {
   return (
     <StoreProvider>
       <AuthProvider>
+        <WishlistSync />
         <QueryProvider>
           {children}
           <CartDrawer />

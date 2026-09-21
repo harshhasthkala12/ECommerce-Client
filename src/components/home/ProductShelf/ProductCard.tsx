@@ -20,8 +20,7 @@ export function ProductCard({
   const image = images[0];
   const hoverImage = images[1];
   const activeVariant = getDefaultCartVariant(product);
-  const available =
-    product.isAvailable && (!product.variants.length || Boolean(activeVariant));
+  const available = product.isAvailable && Boolean(activeVariant);
   const price = getProductPrice(product, activeVariant);
   return (
     <article className="group min-w-0">
@@ -66,7 +65,7 @@ export function ProductCard({
         ) : null}
         <div className="touch-hover-controls absolute top-2 right-2 z-20 flex translate-x-2 flex-col gap-2 opacity-0 transition-all group-focus-within:translate-x-0 group-focus-within:opacity-100 group-hover:translate-x-0 group-hover:opacity-100 sm:top-3 sm:right-3">
           <ProductWishlistButton
-            productId={product.productId || product._id}
+            productId={product._id}
             name={product.name}
             className="center bg-surface text-foreground shadow-soft hover:text-primary size-11 rounded-full"
             iconClassName="size-4"

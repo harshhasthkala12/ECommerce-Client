@@ -50,6 +50,7 @@ const url =
   "https://firebasestorage.googleapis.com/v0/b/test/o/image?alt=media";
 const item = {
   productId: "product-1",
+  variantSku: "GIFT",
   quantity: 1,
   product: { name: "Gift", slug: "gift", price: 100 },
   customization: {
@@ -64,7 +65,16 @@ const catalogProduct = {
   slug: item.product.slug,
   pricing: 100,
   isAvailable: true,
-  variants: [],
+  variants: [
+    {
+      sku: "GIFT",
+      name: "Gift option",
+      price: 100,
+      attributes: {},
+      isActive: true,
+      isAvailable: true,
+    },
+  ],
   customization: { text: true, images: true, spotifyLink: true },
 };
 const catalogStub = {
@@ -107,10 +117,13 @@ test("old cart and product customization migrate without losing text/images", ()
   assert.equal(restored[0].customization.images[0], image);
   assert.deepEqual(restored[1].customization, {});
   writeCartStorage([item]);
-  assert.deepEqual(JSON.parse(JSON.stringify(readCartStorage()[0])), item);
+  const roundTrip = JSON.parse(JSON.stringify(readCartStorage()[0]));
+  assert.ok(roundTrip.id);
+  delete roundTrip.id;
+  assert.deepEqual(roundTrip, item);
 });
 
-test("same variant merges quantity and updates customization snapshot", () => {
+test("same variant with different customization keeps independent lines", () => {
   const { cartReducer, addItem, incrementQuantity, getCartItemKey } = loader()(
     "@/features/cart/store/cart-slice",
   );
@@ -123,65 +136,85 @@ test("same variant merges quantity and updates customization snapshot", () => {
     }),
   );
   state = cartReducer(state, incrementQuantity(getCartItemKey(item)));
-  assert.equal(state.items.length, 1);
-  assert.equal(state.items[0].quantity, 3);
-  assert.equal(state.items[0].customization.text, "Another recipient");
+  assert.equal(state.items.length, 2);
+  assert.equal(state.items[0].quantity, 2);
+  assert.equal(state.items[0].customization.text, "Happy Birthday");
+  assert.equal(state.items[1].customization.text, "Another recipient");
   assert.equal(state.items[0].customization.images[0], image);
 });
 
-test("partial upload failure retains successful URLs, retries only failed images, and emits exact contract", async () => {
-  let attempts = [];
+test("partial upload failure saves each successful line and retries only the failed line", async () => {
+  const attempts = [];
   let fail = true;
-  let current = {
+  let state;
+  const second = {
     ...item,
-    customization: {
-      ...item.customization,
-      images: [image, `${image}Mg==`, url],
-    },
+    customization: { text: "Other", images: [image + "Mg=="] },
   };
   const load = loader({
     "@/services/product": catalogStub,
     "@/lib/firebase/storage": {
-      uploadCustomizationImage: async (source) => {
-        attempts.push(source);
+      uploadCustomizationImage: async (source, objectPath) => {
+        attempts.push({ source, objectPath });
         if (source !== image && fail) throw new Error("Simulated failure");
-        return `${url}&source=${source === image ? 1 : 2}`;
+        return url + "&source=" + (source === image ? 1 : 2);
       },
     },
   });
+  const { cartReducer, addItem, replaceCustomizationImage } = load(
+    "@/features/cart/store/cart-slice",
+  );
+  state = cartReducer(undefined, addItem(item));
+  state = cartReducer(state, addItem(second));
   const { prepareOrderItems } = load(
     "@/features/checkout/checkout-customization",
   );
-  const uploaded = (_, source, uploadedUrl) => {
-    current.customization.images = current.customization.images.map((value) =>
-      value === source ? uploadedUrl : value,
+  const uploaded = (key, source, uploadedUrl) => {
+    state = cartReducer(
+      state,
+      replaceCustomizationImage({ key, source, url: uploadedUrl }),
     );
   };
+  const keys = state.items.map((line) => line.id);
   await assert.rejects(
-    prepareOrderItems([current], "session", uploaded, () => {}),
+    prepareOrderItems(state.items, "session", uploaded, () => {}),
     /Simulated failure/,
   );
   assert.equal(attempts.length, 2);
-  assert.ok(current.customization.images[0].startsWith("https:"));
+  assert.equal(state.items[0].customization.images[0], url + "&source=1");
+  assert.equal(
+    state.items[1].customization.images[0],
+    second.customization.images[0],
+  );
+  assert.deepEqual(
+    state.items.map((line) => line.id),
+    keys,
+  );
+  assert.notEqual(attempts[0].objectPath, attempts[1].objectPath);
   fail = false;
   const payload = await prepareOrderItems(
-    [current],
+    state.items,
     "session",
     uploaded,
     () => {},
   );
   assert.equal(attempts.length, 3);
+  assert.deepEqual(Object.keys(payload[0]).sort(), [
+    "customization",
+    "quantity",
+    "variantSku",
+  ]);
   assert.deepEqual(Object.keys(payload[0].customization).sort(), [
-    "images",
+    "image",
     "spotifyLink",
     "text",
   ]);
+  assert.equal(payload[0].customization.text, "Happy Birthday");
+  assert.equal(payload[1].customization.text, "Other");
   assert.ok(
-    payload[0].customization.images.every((source) =>
-      source.startsWith("https:"),
-    ),
+    payload.every((line) => line.customization.image.startsWith("https:")),
   );
-  await prepareOrderItems([current], "session", uploaded, () => {});
+  await prepareOrderItems(state.items, "session", uploaded, () => {});
   assert.equal(attempts.length, 3);
 });
 
@@ -277,7 +310,7 @@ test("existing API interceptor attaches Firebase Authorization to order requests
   delete global.window;
 });
 
-test("ordinary items resolve MongoDB product ID and omit customization", async () => {
+test("ordinary items submit variant SKU and omit customization", async () => {
   const { prepareOrderItems } = loader({
     "@/services/product": {
       productService: {
@@ -289,6 +322,7 @@ test("ordinary items resolve MongoDB product ID and omit customization", async (
   })("@/features/checkout/checkout-customization");
   const ordinary = {
     productId: "legacy-product",
+    variantSku: item.variantSku,
     quantity: 2,
     product: { name: "Ordinary gift", slug: "ordinary", price: 100 },
   };
@@ -298,7 +332,176 @@ test("ordinary items resolve MongoDB product ID and omit customization", async (
     () => assert.fail("No upload expected"),
     () => {},
   );
-  assert.deepEqual(payload, [{ productId: catalogProduct._id, quantity: 2 }]);
+  assert.deepEqual(payload, [{ variantSku: item.variantSku, quantity: 2 }]);
+});
+
+test("SKU checkout resolves the fresh active option despite a stale cached ID and preserves customization", async () => {
+  const fresh = {
+    ...catalogProduct,
+    variants: [
+      { ...catalogProduct.variants[0], isActive: false },
+      { ...catalogProduct.variants[0] },
+    ],
+  };
+  const load = loader({
+    "@/services/product": {
+      productService: {
+        getProductBySlug: async () => ({ data: { data: fresh } }),
+      },
+    },
+  });
+  const line = {
+    ...item,
+    variantId: "507f1f77bcf86cd799439099", // Obsolete persisted metadata is ignored.
+    variantSku: "GIFT",
+    customization: {
+      text: " John ",
+      images: [url],
+      spotifyLink: item.customization.spotifyLink,
+    },
+  };
+  const original = JSON.stringify(line);
+  let resolution;
+  const payload = await load(
+    "@/features/checkout/checkout-customization",
+  ).prepareOrderItems(
+    [line],
+    "session",
+    () => assert.fail("No reupload"),
+    () => {},
+    (key, id, variant) => {
+      resolution = { key, id, variant };
+    },
+  );
+  assert.deepEqual(payload, [
+    {
+      variantSku: "GIFT",
+      quantity: 1,
+      customization: {
+        text: " John ",
+        image: url,
+        spotifyLink: item.customization.spotifyLink,
+      },
+    },
+  ]);
+  assert.equal(resolution.variant.sku, payload[0].variantSku);
+  assert.equal("variantId" in payload[0], false);
+  assert.equal(JSON.stringify(line), original);
+});
+
+test("a valid active SKU needs no variant ID and preserves uploaded images", async () => {
+  const variant = { ...catalogProduct.variants[0] };
+  delete variant._id;
+  const fresh = { ...catalogProduct, variants: [variant] };
+  const load = loader({
+    "@/services/product": {
+      productService: {
+        getProductBySlug: async () => ({ data: { data: fresh } }),
+      },
+    },
+  });
+  const line = { ...item, customization: { text: "John", images: [url] } };
+  const original = JSON.stringify(line);
+  const payload = await load(
+    "@/features/checkout/checkout-customization",
+  ).prepareOrderItems(
+    [line],
+    "session",
+    () => assert.fail("No upload"),
+    () => {},
+    (_key, _id, resolved) => assert.equal("variantId" in resolved, false),
+  );
+  assert.deepEqual(payload, [
+    {
+      variantSku: "GIFT",
+      quantity: 1,
+      customization: { text: "John", image: url },
+    },
+  ]);
+  assert.equal(JSON.stringify(line), original);
+});
+
+test("a fresh SKU-resolved checkout sends an actual HTTP POST /orders with the unchanged service and headers", async () => {
+  const http = require("node:http");
+  const events = require("node:events");
+  let received;
+  const confirmation = {
+    order: { orderNumber: "TEST-SKU" },
+    accessToken: "test-only-token",
+  };
+  const server = http.createServer((request, response) => {
+    const chunks = [];
+    request.on("data", (chunk) => chunks.push(chunk));
+    request.on("end", () => {
+      received = {
+        method: request.method,
+        url: request.url,
+        headers: request.headers,
+        payload: JSON.parse(Buffer.concat(chunks).toString()),
+      };
+      response.setHeader("Content-Type", "application/json");
+      response.end(JSON.stringify({ success: true, data: confirmation }));
+    });
+  });
+  server.listen(0, "127.0.0.1");
+  await events.once(server, "listening");
+  try {
+    delete global.window;
+    const load = loader({
+      "@/services/product": catalogStub,
+      "@/config": {
+        env: {
+          apiUrl: "http://127.0.0.1:" + server.address().port,
+          apiTimeoutMs: 2000,
+        },
+      },
+      "@/lib/firebase/auth": { getFirebaseIdToken: async () => null },
+    });
+    const items = await load(
+      "@/features/checkout/checkout-customization",
+    ).prepareOrderItems(
+      [
+        {
+          ...item,
+          variantSku: "GIFT",
+          customization: { text: "John", images: [url] },
+        },
+      ],
+      "session",
+      () => assert.fail("No reupload"),
+      () => {},
+    );
+    const key = crypto.randomUUID();
+    const payload = {
+      items,
+      customer: { name: "Test Buyer", phone: "+919876543210" },
+      shipping: {
+        fullName: "Test Buyer",
+        phone: "+919876543210",
+        addressLine1: "Test address",
+        city: "Delhi",
+        state: "Delhi",
+        postalCode: "110001",
+        country: "IN",
+      },
+      paymentMethod: "cod",
+    };
+    const result = await load(
+      "@/services/order/order.service",
+    ).orderService.createOrder(payload, key);
+    assert.equal(received.method, "POST");
+    assert.equal(received.url, "/orders");
+    assert.equal(received.headers["idempotency-key"], key);
+    assert.deepEqual(received.payload, payload);
+    assert.equal(
+      received.payload.items[0].variantSku,
+      catalogProduct.variants[0].sku,
+    );
+    assert.deepEqual(result, confirmation);
+  } finally {
+    server.closeAllConnections();
+    await new Promise((resolve) => server.close(resolve));
+  }
 });
 
 module.exports = { loader };

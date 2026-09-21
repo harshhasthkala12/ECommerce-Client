@@ -5,12 +5,15 @@ export interface ProductImage {
 }
 
 export interface ProductVariant {
+  /** Optional legacy metadata; SKU is the permanent variant identity. */
+  _id?: string;
   sku: string;
   name: string;
   attributes: Record<string, string>;
-  price?: number;
+  price: number;
   imageUrl?: string;
   isActive: boolean;
+  isAvailable?: boolean;
 }
 
 export interface ProductAttribute {

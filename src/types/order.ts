@@ -1,5 +1,7 @@
+import type { PaymentStatus } from "./payment";
+
 export type PaymentMethod = "cod" | "partial_cod" | "upi";
-export type PaymentStatus = "pending" | "paid" | "failed" | "refunded";
+export type HistoricalPaymentMethod = PaymentMethod | "phonepe";
 export type OrderStatus =
   | "pending"
   | "confirmed"
@@ -29,10 +31,9 @@ export interface OrderCustomer {
   email?: string;
 }
 export interface OrderItemRequest {
-  productId: string;
-  variantId?: string;
+  variantSku: string;
   quantity: number;
-  customization?: { text?: string; images?: string[]; spotifyLink?: string };
+  customization?: { text?: string; image?: string; spotifyLink?: string };
 }
 export interface OrderCreateRequest {
   customer: OrderCustomer;
@@ -40,8 +41,28 @@ export interface OrderCreateRequest {
   billing?: OrderAddress;
   items: OrderItemRequest[];
   paymentMethod: PaymentMethod;
+  discountCode?: string;
+  discountQuote?: string;
+}
+export interface AppliedDiscount {
+  discountId: string;
+  title: string;
+  discountMode: "FLAT" | "UPTO";
+  discountType: "AMOUNT" | "PERCENTAGE";
+  value: number;
+}
+export interface DiscountValidationRequest {
+  discountCode: string;
+  checkoutSessionId: string;
+  items: Pick<OrderItemRequest, "variantSku" | "quantity">[];
+}
+export interface DiscountQuote {
+  pricing: OrderPricing;
+  appliedDiscount: AppliedDiscount;
+  discountQuote: string;
 }
 export interface OrderPricing {
+  /** All amounts are integer INR rupees, not paise. */
   currency: "INR";
   subtotal: number;
   discount: number;
@@ -49,27 +70,32 @@ export interface OrderPricing {
   grandTotal: number;
 }
 export interface OrderPayment {
-  method: PaymentMethod;
+  method: HistoricalPaymentMethod;
   status: PaymentStatus;
+  /** Backend-calculated online amount in integer INR rupees. */
+  onlineAmount: number;
+  /** Backend-calculated amount collected on delivery in integer INR rupees. */
+  codAmount: number;
 }
 export interface OrderResponse {
   orderNumber: string;
   status: OrderStatus;
   pricing: OrderPricing;
+  appliedDiscount?: AppliedDiscount;
   shipping: OrderAddress;
   billing: OrderAddress;
   payment: OrderPayment;
   timeline: Array<{ status: OrderStatus; timestamp: string }>;
   items: Array<{
-    productId: string;
-    variantId?: string;
-    name: string;
-    slug?: string;
-    imageUrl?: string;
+    variantSnapshot: {
+      sku: string;
+      name: string;
+      price: number;
+      attributes: Record<string, string>;
+      imageUrl?: string;
+    };
     quantity: number;
-    unitPrice: number;
     subtotal: number;
-    attributes?: Record<string, string>;
     customization?: OrderItemRequest["customization"];
   }>;
   createdAt: string;

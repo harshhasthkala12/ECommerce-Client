@@ -20,7 +20,9 @@ export function VariantSelector({
   const selectableVariants = getSelectableVariants(variants);
   const attributeNames = [
     ...new Set(
-      activeVariants.flatMap((variant) => Object.keys(variant.attributes)),
+      activeVariants.flatMap((variant) =>
+        Object.keys(variant.attributes ?? {}),
+      ),
     ),
   ];
   if (!activeVariants.length) return null;

@@ -11,9 +11,14 @@ const variant = (sku, attributes, price, imageUrl, isActive = true) => ({
   price,
   imageUrl,
   isActive,
+  isAvailable: true,
 });
 const product = (slug, variants, pricing = 49.95) => ({
-  _id: "507f1f77bcf86cd799439011",
+  _id: require("node:crypto")
+    .createHash("sha256")
+    .update(slug)
+    .digest("hex")
+    .slice(0, 24),
   productId: slug,
   name: `Test ${slug}`,
   slug,
@@ -51,8 +56,8 @@ const products = [
     ),
   ]),
   product("fixture-single", [variant("ONE", {}, 89.95, second)]),
-  product("fixture-ordinary", []),
-  product("test-custom-gift", [], 100),
+  product("fixture-ordinary", [variant("DEFAULT", {}, 49.95, undefined)]),
+  product("test-custom-gift", [variant("CUSTOM", {}, 100, undefined)], 100),
   product("fixture-inactive", [
     variant("OFF", { Size: "Small" }, 10, third, false),
   ]),
@@ -86,11 +91,15 @@ http
     if (path === "/health") data = { status: "ok" };
     else if (path === "/products")
       data = {
-        items: products,
-        total: products.length,
-        page: 1,
-        limit: 20,
-        totalPages: 1,
+        products,
+        pagination: {
+          total: products.length,
+          page: 1,
+          limit: 20,
+          totalPages: 1,
+          hasNextPage: false,
+          hasPreviousPage: false,
+        },
       };
     else if (path.startsWith("/products/related/")) data = [];
     else if (path === "/products/featured" || path === "/products/new-arrivals")

@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { getFirebaseAuth } from "@/lib/firebase/auth";
 import { useAuth } from "./AuthProvider";
+import { authReturnTo } from "@/features/wishlist/wishlist-login";
 
 const PHONE_PATTERN = /^[6-9]\d{9}$/;
 const OTP_PATTERN = /^\d{6}$/;
@@ -102,7 +103,7 @@ export function AuthForm() {
   const recaptchaWidgetIdRef = useRef<number | null>(null);
 
   useEffect(() => {
-    if (!authLoading && isAuthenticated) router.replace("/profile");
+    if (!authLoading && isAuthenticated) router.replace(authReturnTo());
   }, [authLoading, isAuthenticated, router]);
 
   useEffect(() => {
@@ -167,6 +168,11 @@ export function AuthForm() {
       if (!verifier || !recaptchaReady) {
         throw new Error("The security check is not ready.");
       }
+      console.log({
+  authDomain: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN,
+  projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID,
+});
+      await verifier.verify();
       const result = await login(trimmedName, normalizedPhone, verifier);
       setFullName(trimmedName);
       setPhone(normalizedPhone.slice(3));
@@ -195,7 +201,7 @@ export function AuthForm() {
       setVerified(true);
       setSubmitting(false);
       await new Promise((resolve) => window.setTimeout(resolve, 400));
-      router.replace("/profile");
+      router.replace(authReturnTo());
     } catch (verifyError) {
       logFirebaseError(verifyError);
       setError(getAuthErrorMessage(verifyError));

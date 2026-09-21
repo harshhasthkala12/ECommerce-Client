@@ -11,8 +11,20 @@ const variant = (
   price = 123.45,
   imageUrl = "/images/option.png",
   isActive = true,
-) => ({ sku, name: `Option ${sku}`, attributes, price, imageUrl, isActive });
-const product = (variants = []) => ({
+) => ({
+  _id: require("node:crypto")
+    .createHash("sha256")
+    .update(sku)
+    .digest("hex")
+    .slice(0, 24),
+  sku,
+  name: `Option ${sku}`,
+  attributes,
+  price,
+  imageUrl,
+  isActive,
+});
+const product = (variants = [variant("DEFAULT", {}, 49.95)]) => ({
   _id: "507f1f77bcf86cd799439011",
   productId: "PUBLIC12345",
   name: "Gift",
@@ -60,7 +72,7 @@ test("snapshots resolve catalog SKU, preserve zero price and clone customization
   const v = variant("ZERO", { Size: "8x6" }, 0),
     p = product([v]);
   const draft = {
-    selectedVariantSku: v.sku,
+    selectedVariantId: v._id,
     text: " Hello ",
     images: [image],
     spotifyLink,
@@ -74,7 +86,9 @@ test("snapshots resolve catalog SKU, preserve zero price and clone customization
   assert.equal(item.selectedVariant.price, 0);
   assert.equal(getCartItemPrice(item), 0);
   assert.equal(getCartItemImage(item), v.imageUrl);
-  assert.equal(item.customization.text, "Hello");
+  assert.equal(item.customization.text, " Hello ");
+  assert.equal(item.variantId, undefined);
+  assert.equal(item.productId, p._id);
   assert.equal(item.variantSku, "ZERO");
   v.attributes.Size = "changed";
   draft.images.push("changed");
@@ -95,17 +109,13 @@ test("snapshots resolve catalog SKU, preserve zero price and clone customization
   );
 });
 
-test("no-variant and optional variant fields use sorted primary image and explicit inherited price", () => {
+test("missing variants and missing explicit variant prices cannot enter the bag", () => {
   const load = loader(),
     { createCartItem } = load("@/features/cart/store/cart-item");
-  const p = product();
-  const item = createCartItem(p);
-  assert.equal(item.product.price, 49.95);
-  assert.equal(item.product.image, "/images/first.png");
+  assert.equal(createCartItem(product([])), null);
   const v = { ...variant("OPTION"), price: undefined, imageUrl: "" };
   const selected = createCartItem(product([v]), v);
-  assert.equal(selected.selectedVariant.price, 49.95);
-  assert.equal(selected.product.image, "/images/first.png");
+  assert.equal(selected, null);
   const { isProductPrice, productCurrency } = load("@/lib/product");
   assert.equal(isProductPrice(12.345), false);
   assert.equal(isProductPrice(-1), false);
@@ -114,7 +124,7 @@ test("no-variant and optional variant fields use sorted primary image and explic
   assert.match(productCurrency.format(123.45), /123\.45/);
 });
 
-test("variant identity, quantity operations and integer-paise totals remain consistent", () => {
+test("variant identity, quantity operations and rupee totals remain consistent", () => {
   const load = loader(),
     { createCartItem } = load("@/features/cart/store/cart-item");
   const {
@@ -131,10 +141,7 @@ test("variant identity, quantity operations and integer-paise totals remain cons
     p = product([a, b]);
   let state = cartReducer(undefined, addItem(createCartItem(p, a)));
   state = cartReducer(state, addItem(createCartItem(p, b)));
-  state = cartReducer(
-    state,
-    addItem({ ...createCartItem(p, a), customization: { text: "latest" } }),
-  );
+  state = cartReducer(state, addItem(createCartItem(p, a)));
   assert.equal(state.items.length, 2);
   assert.equal(state.items[0].quantity, 2);
   const key = getCartItemKey(state.items[0]);
@@ -193,17 +200,19 @@ test("storage repairs stale variant fields, old full products and merges latest 
     }),
   );
   const items = readCartStorage();
-  assert.equal(items.length, 1);
-  assert.equal(items[0].quantity, 5);
+  assert.equal(items.length, 2);
+  assert.equal(items[0].quantity, 2);
+  assert.equal(items[1].quantity, 3);
   assert.equal(items[0].variantSku, "A");
   assert.equal(items[0].product.price, 0);
   assert.equal(items[0].product.image, "/option.png");
   assert.deepEqual(items[0].selectedVariant.attributes, { Size: "8x6" });
-  assert.equal(items[0].customization.text, "Latest");
-  assert.equal("id" in items[0], false);
-  assert.equal("variantId" in items[0], false);
+  assert.equal(items[0].customization.text, "Legacy");
+  assert.equal(items[1].customization.text, "Latest");
+  assert.ok(items[0].id);
+  assert.equal(items[0].variantId, undefined);
   writeCartStorage(items);
-  assert.equal(JSON.parse(values.get(CART_STORAGE_KEY)).version, 2);
+  assert.equal(JSON.parse(values.get(CART_STORAGE_KEY)).version, 3);
   values.set(
     CART_STORAGE_KEY,
     JSON.stringify([
@@ -237,7 +246,7 @@ test("draft restore preserves canonical fields, migrates aliases and cleanup pre
     load = loader(),
     s = load("@/features/products/product-customization.storage");
   const draft = {
-    selectedVariantSku: "A",
+    selectedVariantId: variant("A")._id,
     text: "Message",
     images: [image],
     spotifyLink,
@@ -338,7 +347,7 @@ test("selector handles two attributes, missing combinations, fallback, no attrib
   assert.equal(ambiguous.find((b) => b.children === "P").disabled, true);
 });
 
-test("checkout verifies catalog before uploads and blocks unsupported variant submission", async () => {
+test("checkout accepts valid SKUs and blocks unavailable variants before uploads", async () => {
   const p = product([variant("A")]);
   let uploads = 0;
   const load = loader({
@@ -360,16 +369,18 @@ test("checkout verifies catalog before uploads and blocks unsupported variant su
     p.variants[0],
     { text: "Hi", images: [image], spotifyLink },
   );
-  await assert.rejects(
-    prepareOrderItems(
-      [item],
-      "session",
-      () => {},
-      () => {},
-    ),
-    /cannot safely submit/,
+  const prepared = await prepareOrderItems(
+    [item],
+    "session",
+    () => {},
+    () => {},
   );
-  assert.equal(uploads, 0);
+  assert.equal(prepared[0].variantSku, p.variants[0].sku);
+  assert.equal(
+    prepared[0].customization.image,
+    "https://storage.googleapis.com/image",
+  );
+  assert.equal(uploads, 1);
   p.variants[0].isActive = false;
   await assert.rejects(
     prepareOrderItems(
@@ -382,7 +393,7 @@ test("checkout verifies catalog before uploads and blocks unsupported variant su
   );
 });
 
-test("checkout emits the exact deployed product/customization contract for every permission combination", async () => {
+test("checkout emits the exact deployed variant/customization contract for every permission combination", async () => {
   for (let bits = 0; bits < 8; bits++) {
     const p = product();
     p.customization = {
@@ -403,7 +414,7 @@ test("checkout emits the exact deployed product/customization contract for every
     });
     const item = load("@/features/cart/store/cart-item").createCartItem(
       p,
-      undefined,
+      p.variants[0],
       { text: "Hi", images: [image], spotifyLink },
     );
     const payload = await load(
@@ -414,14 +425,15 @@ test("checkout emits the exact deployed product/customization contract for every
       () => {},
       () => {},
     );
-    assert.equal(payload[0].productId, p._id);
-    assert.equal("variantSku" in payload[0], false);
+    assert.equal(payload[0].variantSku, p.variants[0].sku);
+    assert.equal("productId" in payload[0], false);
+    assert.equal("variantId" in payload[0], false);
     assert.equal(
       payload[0].customization?.text !== undefined,
       p.customization.text,
     );
     assert.equal(
-      payload[0].customization?.images !== undefined,
+      payload[0].customization?.image !== undefined,
       p.customization.images,
     );
     assert.equal(
@@ -442,7 +454,7 @@ test("checkout rejects changed prices, removed products and disallowed customiza
     });
   const item = load("@/features/cart/store/cart-item").createCartItem(
     p,
-    undefined,
+    p.variants[0],
     { text: "Hi", images: [], spotifyLink: "" },
   );
   const prepare = () =>
@@ -452,9 +464,9 @@ test("checkout rejects changed prices, removed products and disallowed customiza
       () => {},
       () => {},
     );
-  p.pricing = 99;
+  p.variants[0].price = 99;
   await assert.rejects(prepare(), /price.*changed/);
-  p.pricing = 49.95;
+  p.variants[0].price = 49.95;
   p.customization.text = false;
   await assert.rejects(prepare(), /customization options/);
   p.customization.text = true;
@@ -466,7 +478,7 @@ test("order retries survive reload, change keys for changed bodies and fail befo
   const values = storage(),
     s = loader()("@/services/order/order-submission.storage");
   const payload = {
-    items: [{ productId: product()._id, quantity: 1 }],
+    items: [{ variantSku: product().variants[0].sku, quantity: 1 }],
     paymentMethod: "cod",
   };
   const key = await s.getOrderSubmissionKey(payload);
@@ -503,10 +515,14 @@ test("successful checkout removes submitted quantities but preserves new lines a
     { cartReducer, addItem, completeCheckout } = load(
       "@/features/cart/store/cart-slice",
     );
-  const item = createCartItem(product());
+  const p = product();
+  const item = createCartItem(p, p.variants[0]);
   let state = cartReducer(undefined, addItem(item));
   state = cartReducer(state, addItem(item));
-  state = cartReducer(state, addItem({ ...item, productId: "OTHER" }));
+  state = cartReducer(
+    state,
+    addItem({ ...item, id: undefined, productId: "OTHER" }),
+  );
   state = cartReducer(state, completeCheckout([item]));
   assert.equal(state.items.length, 2);
   assert.equal(state.items[0].quantity, 1);
@@ -515,9 +531,12 @@ test("successful checkout removes submitted quantities but preserves new lines a
     state,
     addItem({ ...item, customization: { text: "New edit" } }),
   );
-  const quantity = state.items[0].quantity;
   state = cartReducer(state, completeCheckout([item]));
-  assert.equal(state.items[0].quantity, quantity);
+  assert.equal(state.items.length, 2);
+  assert.equal(
+    state.items.find((line) => line.customization.text === "New edit").quantity,
+    1,
+  );
 });
 
 test("all catalog cards share active-variant pricing and sorted product imagery", () => {
@@ -556,4 +575,515 @@ test("all catalog cards share active-variant pricing and sorted product imagery"
     }),
   );
   assert.match(inactive, /Unavailable/);
+});
+
+test("scenario 1: one text-customized product becomes one exact OrderItem", async () => {
+  const p = product();
+  const load = loader({
+    "@/services/product": {
+      productService: { getProductBySlug: async () => ({ data: { data: p } }) },
+    },
+  });
+  const line = load("@/features/cart/store/cart-item").createCartItem(
+    p,
+    p.variants[0],
+    {
+      selectedVariantId: p.variants[0]._id,
+      text: " Happy Birthday ",
+      images: [],
+      spotifyLink: "",
+    },
+  );
+  const result = await load(
+    "@/features/checkout/checkout-customization",
+  ).prepareOrderItems(
+    [line],
+    "session",
+    () => assert.fail("No upload expected"),
+    () => {},
+  );
+  assert.deepEqual(result, [
+    {
+      variantSku: p.variants[0].sku,
+      quantity: 1,
+      customization: { text: " Happy Birthday " },
+    },
+  ]);
+});
+
+test("scenario 2: three products retain three independent customizations", async () => {
+  const products = ["one", "two", "three"].map((name, index) => ({
+    ...product([variant(name)]),
+    _id: "507f1f77bcf86cd79943901" + index,
+    slug: name,
+    name,
+  }));
+  const load = loader({
+    "@/services/product": {
+      productService: {
+        getProductBySlug: async (slug) => ({
+          data: { data: products.find((p) => p.slug === slug) },
+        }),
+      },
+    },
+  });
+  const lines = products.map((p, index) =>
+    load("@/features/cart/store/cart-item").createCartItem(p, p.variants[0], {
+      selectedVariantId: p.variants[0]._id,
+      text: "Recipient " + index,
+      images: [],
+      spotifyLink: "",
+    }),
+  );
+  const result = await load(
+    "@/features/checkout/checkout-customization",
+  ).prepareOrderItems(
+    lines,
+    "session",
+    () => {},
+    () => {},
+  );
+  assert.equal(result.length, 3);
+  assert.deepEqual(
+    result.map((item) => item.customization.text),
+    ["Recipient 0", "Recipient 1", "Recipient 2"],
+  );
+  assert.deepEqual(
+    result.map((item) => item.variantSku),
+    products.map((p) => p.variants[0].sku),
+  );
+});
+
+test("scenario 3: same XL Black variant for John and Rahul remains two lines across reload and checkout", async () => {
+  storage();
+  const p = product([variant("XL-BLACK", { Size: "XL", Color: "Black" })]);
+  const load = loader({
+    "@/services/product": {
+      productService: { getProductBySlug: async () => ({ data: { data: p } }) },
+    },
+  });
+  const cart = load("@/features/cart/store/cart-slice");
+  let state = cart.cartReducer(undefined, { type: "init" });
+  for (const text of ["John", "Rahul"]) {
+    state = cart.cartReducer(
+      state,
+      cart.addItem(
+        load("@/features/cart/store/cart-item").createCartItem(
+          p,
+          p.variants[0],
+          {
+            selectedVariantId: p.variants[0]._id,
+            text,
+            images: [],
+            spotifyLink: "",
+          },
+        ),
+      ),
+    );
+  }
+  assert.equal(state.items.length, 2);
+  assert.notEqual(state.items[0].id, state.items[1].id);
+  const saved = load("@/features/cart/store/cart-storage");
+  saved.writeCartStorage(state.items);
+  const restored = saved.readCartStorage();
+  assert.deepEqual(
+    restored.map((line) => line.id),
+    state.items.map((line) => line.id),
+  );
+  const result = await load(
+    "@/features/checkout/checkout-customization",
+  ).prepareOrderItems(
+    restored,
+    "session",
+    () => {},
+    () => {},
+  );
+  assert.deepEqual(
+    result.map((line) => line.customization.text),
+    ["John", "Rahul"],
+  );
+  assert.ok(result.every((line) => line.variantSku === p.variants[0].sku));
+});
+
+test("scenario 4: variant image belongs to its snapshot and is never sent as customer customization", async () => {
+  const p = product([
+    variant("IMAGE", {}, 599, "https://example.test/variant.png"),
+  ]);
+  const load = loader({
+    "@/services/product": {
+      productService: { getProductBySlug: async () => ({ data: { data: p } }) },
+    },
+  });
+  const line = load("@/features/cart/store/cart-item").createCartItem(
+    p,
+    p.variants[0],
+  );
+  assert.equal(line.selectedVariant.imageUrl, p.variants[0].imageUrl);
+  assert.equal(
+    load("@/features/cart/store/cart-item").getCartItemImage(line),
+    p.variants[0].imageUrl,
+  );
+  const result = await load(
+    "@/features/checkout/checkout-customization",
+  ).prepareOrderItems(
+    [line],
+    "session",
+    () => {},
+    () => {},
+  );
+  assert.deepEqual(result, [{ variantSku: p.variants[0].sku, quantity: 1 }]);
+  // The server owns variantSnapshot.imageUrl; the client must not submit product snapshots.
+  const { OrderMapper } = load(
+    "../server/src/modules/orders/mappers/order.mapper",
+  );
+  const response = OrderMapper.toResponse({
+    items: [
+      {
+        variantSnapshot: {
+          sku: p.variants[0].sku,
+          name: p.variants[0].name,
+          price: 599,
+          attributes: p.variants[0].attributes,
+          imageUrl: p.variants[0].imageUrl,
+        },
+        quantity: 1,
+        subtotal: 599,
+      },
+    ],
+    payment: { method: "cod", status: "pending" },
+  });
+  assert.equal(
+    response.items[0].variantSnapshot.imageUrl,
+    p.variants[0].imageUrl,
+  );
+});
+
+test("scenario 5: uncustomized variants with empty draft fields succeed without uploads", async () => {
+  const p = product();
+  p.customization = { text: false, images: false, spotifyLink: false };
+  const load = loader({
+    "@/services/product": {
+      productService: { getProductBySlug: async () => ({ data: { data: p } }) },
+    },
+  });
+  const line = load("@/features/cart/store/cart-item").createCartItem(
+    p,
+    p.variants[0],
+  );
+  line.customization = { text: "", images: [], spotifyLink: "" };
+  const result = await load(
+    "@/features/checkout/checkout-customization",
+  ).prepareOrderItems(
+    [line],
+    "session",
+    () => assert.fail("No upload"),
+    () => {},
+  );
+  assert.deepEqual(result, [{ variantSku: p.variants[0].sku, quantity: 1 }]);
+});
+
+test("scenario 6: success displays server subtotal, shipping, discount and grand total in rupees exactly once", () => {
+  delete global.window;
+  const React = require("react");
+  const { renderToStaticMarkup } = require("react-dom/server");
+  const load = loader({
+    "next/link": ({ children, href }) =>
+      React.createElement("a", { href }, children),
+  });
+  const pricing = {
+    currency: "INR",
+    subtotal: 599,
+    shippingFee: 40,
+    discount: 100,
+    grandTotal: 539,
+  };
+  const serverPricing = load(
+    "../server/src/modules/orders/utils/order-pricing.util",
+  );
+  assert.equal(serverPricing.validateVariantPrice(599), 599);
+  assert.deepEqual(
+    serverPricing.calculateOrderPricing(
+      [{ variantSnapshot: { price: 599 }, quantity: 1 }],
+      100,
+    ),
+    pricing,
+  );
+  assert.equal(
+    pricing.subtotal + pricing.shippingFee - pricing.discount,
+    pricing.grandTotal,
+  );
+  for (const method of ["cod", "partial_cod", "upi"]) {
+    const markup = renderToStaticMarkup(
+      React.createElement(
+        load("@/features/checkout/components/CheckoutSuccess").CheckoutSuccess,
+        {
+          result: {
+            accessToken: "token",
+            order: {
+              orderNumber: "ORDER-TEST",
+              pricing,
+              payment: {
+                method,
+                status: method === "partial_cod" ? "partially_paid" : "pending",
+                onlineAmount: method === "cod" ? 0 : 200,
+                codAmount: method === "partial_cod" ? 339 : 0,
+              },
+            },
+          },
+          close() {},
+        },
+      ),
+    );
+    for (const label of [
+      "ORDER-TEST",
+      "Subtotal",
+      "Shipping",
+      "Discount",
+      "Grand total",
+      "Continue shopping",
+    ])
+      assert.ok(markup.includes(label));
+    for (const amount of [599, 40, 100, 539])
+      assert.ok(markup.includes("₹" + amount));
+    assert.equal(markup.includes("59,900"), false);
+    assert.ok(
+      markup.includes(
+        method === "cod"
+          ? "Cash on Delivery"
+          : method === "partial_cod"
+            ? "Partial COD"
+            : "UPI Payment",
+      ),
+    );
+    if (method === "partial_cod") {
+      assert.ok(markup.includes("Paid Online"));
+      assert.ok(markup.includes("Pay on Delivery"));
+      assert.ok(markup.includes("Partially Paid"));
+    }
+  }
+});
+
+test("historical phonepe order summaries render as UPI", () => {
+  delete global.window;
+  const React = require("react");
+  const { renderToStaticMarkup } = require("react-dom/server");
+  const load = loader({
+    "next/link": ({ children, href }) =>
+      React.createElement("a", { href }, children),
+  });
+  const markup = renderToStaticMarkup(
+    React.createElement(
+      load("@/features/checkout/components/CheckoutSuccess").CheckoutSuccess,
+      {
+        result: {
+          accessToken: "token",
+          order: {
+            orderNumber: "ORDER-HISTORICAL",
+            pricing: {
+              currency: "INR",
+              subtotal: 639,
+              shippingFee: 0,
+              discount: 0,
+              grandTotal: 639,
+            },
+            payment: {
+              method: "phonepe",
+              status: "paid",
+              onlineAmount: 639,
+              codAmount: 0,
+            },
+          },
+        },
+        close() {},
+      },
+    ),
+  );
+  assert.ok(markup.includes("UPI Payment"));
+  assert.equal(markup.includes("PhonePe"), false);
+});
+
+test("SKU cart lines resolve a fresh snapshot and preserve uploaded HTTPS URLs", async () => {
+  const p = product([variant("LEGACY", {}, 100)]);
+  const imageUrl = "https://images.example.test/custom.png";
+  const load = loader({
+    "@/services/product": {
+      productService: { getProductBySlug: async () => ({ data: { data: p } }) },
+    },
+  });
+  const cart = load("@/features/cart/store/cart-slice");
+  let state = cart.cartReducer(
+    undefined,
+    cart.addItem({
+      productId: p.productId,
+      variantSku: "LEGACY",
+      quantity: 1,
+      product: { name: p.name, slug: p.slug, price: 100 },
+      customization: { images: [imageUrl] },
+    }),
+  );
+  const result = await load(
+    "@/features/checkout/checkout-customization",
+  ).prepareOrderItems(
+    state.items,
+    "session",
+    () => assert.fail("Do not reupload"),
+    () => {},
+    (key, id, snapshot) => {
+      state = cart.cartReducer(
+        state,
+        cart.resolveCartVariant({ key, id, variant: snapshot }),
+      );
+    },
+  );
+  assert.equal(state.items[0].variantSku, p.variants[0].sku);
+  assert.equal(state.items[0].variantId, undefined);
+  assert.ok(state.items[0].id.includes("::" + p.variants[0].sku + "::"));
+  assert.deepEqual(result, [
+    {
+      variantSku: p.variants[0].sku,
+      quantity: 1,
+      customization: { image: imageUrl },
+    },
+  ]);
+  const invalid = {
+    ...state.items[0],
+    variantSku: "REMOVED",
+    selectedVariant: undefined,
+  };
+  await assert.rejects(
+    load("@/features/checkout/checkout-customization").prepareOrderItems(
+      [invalid],
+      "session",
+      () => {},
+      () => {},
+    ),
+    /available option/,
+  );
+  p.variants.push({ ...p.variants[0], _id: "507f1f77bcf86cd799439098" });
+  await assert.rejects(
+    load("@/features/checkout/checkout-customization").prepareOrderItems(
+      [{ ...state.items[0], variantId: undefined, selectedVariant: undefined }],
+      "session",
+      () => {},
+      () => {},
+    ),
+    /available option/,
+  );
+});
+
+test("legacy multi-image customization is preserved and rejected before any uploads", async () => {
+  const p = product();
+  const load = loader({
+    "@/services/product": {
+      productService: { getProductBySlug: async () => ({ data: { data: p } }) },
+    },
+  });
+  const line = load("@/features/cart/store/cart-item").createCartItem(
+    p,
+    p.variants[0],
+  );
+  line.customization = { images: [image, "https://example.test/old.png"] };
+  await assert.rejects(
+    load("@/features/checkout/checkout-customization").prepareOrderItems(
+      [line],
+      "session",
+      () => assert.fail("No upload"),
+      () => {},
+    ),
+    /one customization image/,
+  );
+  assert.equal(line.customization.images.length, 2);
+});
+
+test("completed upload identity survives storage reload and simultaneous lines never cross-replace images", () => {
+  storage();
+  const load = loader(),
+    p = product();
+  const cart = load("@/features/cart/store/cart-slice");
+  let state = cart.cartReducer(undefined, { type: "init" });
+  for (const text of ["John", "Rahul"]) {
+    state = cart.cartReducer(
+      state,
+      cart.addItem(
+        load("@/features/cart/store/cart-item").createCartItem(
+          p,
+          p.variants[0],
+          {
+            text,
+            images: [image],
+            spotifyLink: "",
+          },
+        ),
+      ),
+    );
+  }
+  const key = state.items[0].id;
+  state = cart.cartReducer(
+    state,
+    cart.replaceCustomizationImage({
+      key,
+      source: image,
+      url: "https://example.test/uploaded.png",
+    }),
+  );
+  assert.equal(state.items[1].customization.images[0], image);
+  const storageApi = load("@/features/cart/store/cart-storage");
+  storageApi.writeCartStorage(state.items);
+  const restored = storageApi.readCartStorage();
+  assert.equal(restored[0].id, key);
+  assert.equal(restored[1].customization.images[0], image);
+});
+
+test("identical SKU lines merge without an ID-resolution step", async () => {
+  const p = product([variant("COLLISION", {}, 100)]);
+  const load = loader({
+    "@/services/product": {
+      productService: { getProductBySlug: async () => ({ data: { data: p } }) },
+    },
+  });
+  const cart = load("@/features/cart/store/cart-slice");
+  const current = load("@/features/cart/store/cart-item").createCartItem(
+    p,
+    p.variants[0],
+    { text: "Same", images: [], spotifyLink: "" },
+  );
+  let state = cart.cartReducer(undefined, cart.addItem(current));
+  state = cart.cartReducer(
+    state,
+    cart.addItem({
+      ...current,
+      id: undefined,
+      variantId: undefined,
+      selectedVariant: undefined,
+      variantSku: "COLLISION",
+    }),
+  );
+  await load("@/features/checkout/checkout-customization").prepareOrderItems(
+    state.items,
+    "session",
+    () => {},
+    () => {},
+    (key, id, snapshot) => {
+      state = cart.cartReducer(
+        state,
+        cart.resolveCartVariant({ key, id, variant: snapshot }),
+      );
+    },
+  );
+  assert.equal(state.items.length, 1);
+  assert.equal(state.items[0].quantity, 2);
+});
+
+test("duplicate active SKUs remain ambiguous regardless of obsolete subdocument IDs", () => {
+  const load = loader();
+  const a = variant("SHARED");
+  const b = { ...a, _id: "507f1f77bcf86cd799439099" };
+  const p = product([a, b]);
+  assert.equal(
+    load("@/lib/product").getSelectableVariants(p.variants).length,
+    0,
+  );
+  const { createCartItem } = load("@/features/cart/store/cart-item");
+  assert.equal(createCartItem(p, a), null);
+  assert.equal(createCartItem(p, b), null);
 });

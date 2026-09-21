@@ -19,6 +19,16 @@ let uploadFails = true;
 let orderFails = true;
 let uploads = 0;
 const requests = [];
+const discountRequests = [];
+const discountType = process.env.DISCOUNT_TEST_TYPE ?? "PERCENTAGE";
+const discountAmount = discountType === "AMOUNT" ? 37 : 27;
+const appliedDiscount = {
+  discountId: "DISC-0001",
+  title: "TEAMHHK3176",
+  discountMode: "UPTO",
+  discountType,
+  value: discountType === "AMOUNT" ? 200 : 50,
+};
 const events = [];
 const call = (method, params = {}) =>
   new Promise((resolve, reject) => {
@@ -46,8 +56,9 @@ async function intercept({ requestId, request }) {
   const url = new URL(request.url);
   const storage = url.hostname === "firebasestorage.googleapis.com";
   const order = url.pathname.endsWith("/orders");
+  const discount = url.pathname.endsWith("/orders/validate-discount");
   const catalog = url.pathname === "/products/test-custom-gift";
-  if (!storage && !order && !catalog)
+  if (!storage && !order && !catalog && !discount)
     return call("Fetch.continueRequest", { requestId });
   let status = 200;
   let body = {};
@@ -59,7 +70,16 @@ async function intercept({ requestId, request }) {
           _id: "507f1f77bcf86cd799439011",
           productId: "checkout-test-product",
           pricing: 100,
-          variants: [],
+          variants: [
+            {
+              sku: "DEFAULT",
+              name: "Gift option",
+              attributes: {},
+              price: 100,
+              isActive: true,
+              isAvailable: true,
+            },
+          ],
           isAvailable: true,
           customization: { text: true, images: true, spotifyLink: true },
         },
@@ -87,6 +107,43 @@ async function intercept({ requestId, request }) {
           downloadTokens: "test-download-token",
         };
       }
+    } else if (discount && request.method === "POST") {
+      const payload = JSON.parse(request.postData);
+      discountRequests.push(payload);
+      const messages = {
+        INVALID: "Invalid discount code",
+        STOPPED: "This discount code is inactive",
+        EXPIRED: "This discount has expired",
+        SCHEDULED: "This discount is not active yet",
+        UNAVAILABLE: "This discount is unavailable",
+      };
+      if (messages[payload.discountCode]) {
+        status = 400;
+        body = {
+          success: false,
+          message: messages[payload.discountCode],
+          errorCode: "DISCOUNT_TEST_REJECTED",
+        };
+      } else {
+        assert.equal(payload.discountCode, appliedDiscount.title);
+        assert.deepEqual(payload.items, [
+          { variantSku: "DEFAULT", quantity: 1 },
+        ]);
+        body = {
+          success: true,
+          data: {
+            appliedDiscount,
+            pricing: {
+              currency: "INR",
+              subtotal: 100,
+              shippingFee: 40,
+              discount: discountAmount,
+              grandTotal: 140 - discountAmount,
+            },
+            discountQuote: payload.checkoutSessionId + "." + "A".repeat(43),
+          },
+        };
+      }
     } else if (request.method === "POST") {
       events.push("order");
       requests.push({
@@ -104,7 +161,14 @@ async function intercept({ requestId, request }) {
             accessToken: "saved-guest-token",
             order: {
               orderNumber: "TEST-ONLY",
-              pricing: { grandTotal: 10000 },
+              pricing: {
+                currency: "INR",
+                subtotal: 100,
+                shippingFee: 40,
+                discount: discountAmount,
+                grandTotal: 140 - discountAmount,
+              },
+              appliedDiscount,
               payment: { method: "cod", status: "pending" },
             },
           },
@@ -150,12 +214,18 @@ async function until(expression, label) {
     if (await evaluate(`document.body && (${expression})`)) return;
     await sleep(200);
   }
-  throw new Error(`Timed out: ${label}`);
+  const state = await evaluate(
+    "JSON.stringify({alerts:Array.from(document.querySelectorAll('[role=alert]')).map(el=>el.textContent), invalid:Array.from(document.querySelectorAll('[aria-invalid=true]')).map(el=>el.getAttribute('name')), buttons:Array.from(document.querySelectorAll('button[type=submit]')).map(el=>({text:el.textContent,disabled:el.disabled}))})",
+  );
+  throw new Error(
+    `Timed out: ${label}; uploads=${uploads}; orders=${requests.length}; ${state}`,
+  );
 }
 const png =
   "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a1ioAAAAASUVORK5CYII=";
 const fixture = {
   productId: "checkout-test-product",
+  variantSku: "DEFAULT",
   quantity: 1,
   product: { name: "Test custom gift", slug: "test-custom-gift", price: 100 },
   customization: {
@@ -211,6 +281,73 @@ try {
     `document.querySelector('[aria-labelledby="checkout-title"]')?.parentElement.getAttribute('aria-hidden') === 'false'`,
     "checkout open",
   );
+  const enterDiscount = async (code, viaEnter = false) => {
+    await evaluate(
+      `(() => { const input = document.querySelector('#checkout-discount-code'); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(input,${JSON.stringify(code)}); input.dispatchEvent(new Event('input',{bubbles:true})); input.dispatchEvent(new Event('change',{bubbles:true})); })()`,
+    );
+    await evaluate(
+      viaEnter
+        ? `document.querySelector('#checkout-discount-code').dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true,cancelable:true}))`
+        : `Array.from(document.querySelectorAll('[aria-labelledby=checkout-title] button')).find(el=>el.textContent.trim()==='Apply').click()`,
+    );
+  };
+  for (const [code, message] of [
+    ["INVALID", "Invalid discount code"],
+    ["STOPPED", "This discount code is inactive"],
+    ["EXPIRED", "This discount has expired"],
+    ["SCHEDULED", "This discount is not active yet"],
+    ["UNAVAILABLE", "This discount is unavailable"],
+  ]) {
+    await enterDiscount(code);
+    await until(
+      `document.querySelector('#checkout-discount-message').textContent === ${JSON.stringify(message)}`,
+      `discount ${code} message`,
+    );
+  }
+  await enterDiscount(appliedDiscount.title, true);
+  await until(
+    `document.querySelector('#checkout-discount-message').textContent === 'Applied successfully'`,
+    "authoritative discount applied",
+  );
+  const quote = await evaluate(
+    `JSON.parse(sessionStorage.getItem('hhk.checkout.discount.v1'))`,
+  );
+  assert.equal(quote.quote.pricing.discount, discountAmount);
+  assert.ok(
+    await evaluate(
+      `document.querySelector('[aria-labelledby=checkout-title] aside').textContent.includes('₹${140 - discountAmount}')`,
+    ),
+  );
+  assert.equal(uploads, 0, "applying a discount does not upload customization");
+  await evaluate(
+    `Array.from(document.querySelectorAll('[aria-labelledby=checkout-title] button')).find(el=>el.textContent.trim()==='Remove').click()`,
+  );
+  await until(
+    `document.querySelector('#checkout-discount-code').value === ''`,
+    "discount removed",
+  );
+  assert.equal(
+    await evaluate(
+      `JSON.parse(sessionStorage.getItem('hhk.checkout.discount.v1')).quote`,
+    ),
+    null,
+  );
+  assert.ok(
+    await evaluate(
+      `document.querySelector('[aria-labelledby=checkout-title] aside').textContent.includes('₹140')`,
+    ),
+  );
+  await enterDiscount(appliedDiscount.title);
+  await until(
+    `document.querySelector('#checkout-discount-message').textContent === 'Applied successfully'`,
+    "same stable discount reapplied",
+  );
+  const savedQuote = await evaluate(
+    `JSON.parse(sessionStorage.getItem('hhk.checkout.discount.v1'))`,
+  );
+  assert.equal(savedQuote.sessionId, quote.sessionId);
+  assert.deepEqual(savedQuote.quote, quote.quote);
+  const validationsBeforeRetry = discountRequests.length;
   const submit = () =>
     evaluate(
       `document.querySelector('input[name="shipping.fullName"]').form.dispatchEvent(new Event('submit',{bubbles:true,cancelable:true}))`,
@@ -281,14 +418,14 @@ try {
     requests[0].payload.items[0].customization.text,
     "Happy Birthday",
   );
-  assert.equal(
-    requests[0].payload.items[0].productId,
-    "507f1f77bcf86cd799439011",
-  );
-  assert.equal("variantSku" in requests[0].payload.items[0], false);
+  assert.equal(requests[0].payload.items[0].variantSku, "DEFAULT");
+  assert.equal(requests[0].payload.discountCode, appliedDiscount.title);
+  assert.equal(requests[0].payload.discountQuote, quote.quote.discountQuote);
+  assert.equal("variantId" in requests[0].payload.items[0], false);
+  assert.equal("productId" in requests[0].payload.items[0], false);
   assert.ok(
-    requests[0].payload.items[0].customization.images.every((url) =>
-      url.startsWith("https://firebasestorage.googleapis.com/"),
+    requests[0].payload.items[0].customization.image.startsWith(
+      "https://firebasestorage.googleapis.com/",
     ),
   );
   orderFails = false;
@@ -303,6 +440,16 @@ try {
   await until(
     `document.querySelector('[aria-labelledby="checkout-title"]')?.parentElement.getAttribute('aria-hidden') === 'false'`,
     "checkout reopened after reload",
+  );
+  assert.equal(
+    await evaluate(`document.querySelector('#checkout-discount-code').value`),
+    appliedDiscount.title,
+  );
+  assert.equal(
+    await evaluate(
+      `JSON.parse(sessionStorage.getItem('hhk.checkout.discount.v1')).quote.discountQuote`,
+    ),
+    quote.quote.discountQuote,
   );
   await evaluate(`(() => {
     const shipping={fullName:'Test Buyer',phone:'+919876543210',email:'',addressLine1:'Test address',addressLine2:'',city:'Delhi',state:'Delhi',postalCode:'110001',country:'IN',landmark:''};
@@ -332,6 +479,16 @@ try {
   );
   assert.deepEqual(requests[1].payload, requests[0].payload);
   assert.equal(
+    discountRequests.length,
+    validationsBeforeRetry,
+    "rerender, upload, network retry and reload must not request a new quote",
+  );
+  assert.equal(
+    await evaluate(`sessionStorage.getItem('hhk.checkout.discount.v1')`),
+    null,
+    "successful checkout clears its quote",
+  );
+  assert.equal(
     await evaluate(`JSON.parse(localStorage.getItem('hhk-cart')).items.length`),
     0,
   );
@@ -358,8 +515,46 @@ try {
     "preview URLs revoked on success",
   );
   assert.ok(events.indexOf("upload") < events.indexOf("order"));
+  const confirmation = await evaluate(
+    "document.querySelector('[aria-labelledby=checkout-title]').textContent",
+  );
+  for (const label of [
+    "TEST-ONLY",
+    "Subtotal",
+    "Shipping",
+    "Discount",
+    "Grand total",
+  ])
+    assert.ok(confirmation.includes(label));
+  for (const amount of [100, 40, discountAmount, 140 - discountAmount])
+    assert.ok(confirmation.includes("₹" + amount));
+  assert.equal(confirmation.includes("13,000"), false);
+  await call("Emulation.setDeviceMetricsOverride", {
+    width: 390,
+    height: 844,
+    deviceScaleFactor: 1,
+    mobile: true,
+  });
+  assert.equal(
+    await evaluate(
+      "document.documentElement.scrollWidth <= window.innerWidth + 1",
+    ),
+    true,
+  );
+  assert.equal(await evaluate("document.body.style.overflow"), "hidden");
+  await evaluate(
+    "document.querySelector('[aria-labelledby=checkout-title] a').click()",
+  );
+  await until(
+    "document.body.style.overflow !== 'hidden'",
+    "continue shopping unlocks scroll",
+  );
+  await until(
+    "window.location.pathname === '/products' && document.querySelector('#main-content')?.textContent.includes('All Products')",
+    "continue shopping reaches the catalog",
+  );
   console.log(
-    "PASS: refresh persistence, local previews, validation, upload failure, Firebase URL persistence, actual intercepted POST /orders, headers, duplicate guard, retry without reupload, guest token save, success and preview cleanup.",
+    `PASS: UPTO ${discountType}, discount status messages, Enter-to-Apply, Remove/reapply, quote persistence across reload, identical quote/body/idempotency on retry, refresh persistence, local previews, validation, upload failure, Firebase URL persistence, actual intercepted POST /orders, headers, duplicate guard, retry without reupload, guest token save, success and preview cleanup.`,
   );
 } finally {
   await call("Page.close");

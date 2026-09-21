@@ -1,14 +1,16 @@
 import type { CartCustomization } from "@/types/cart";
 
 export interface StoredProductCustomization {
-  selectedVariantSku: string;
+  selectedVariantId: string;
+  /** Read-only migration fallback for pre-ID product drafts. */
+  selectedVariantSku?: string;
   text: string;
   spotifyLink: string;
   images: string[];
 }
 
 export const emptyProductCustomization: StoredProductCustomization = {
-  selectedVariantSku: "",
+  selectedVariantId: "",
   text: "",
   spotifyLink: "",
   images: [],
@@ -51,8 +53,8 @@ export function normalizeCustomization(value: unknown): CartCustomization {
 }
 
 export const isSpotifyLink = (value: string) =>
-  /^https:\/\/open\.spotify\.com\/(track|playlist)\/[A-Za-z0-9]+(?:[/?].*)?$/i.test(
-    value.trim(),
+  /^https:\/\/open\.spotify\.com\/(?:track|playlist)\/[A-Za-z0-9]+(?:[?#][^\s]*)?$/.test(
+    value,
   );
 
 export const productCustomizationKey = (productId: string) =>
@@ -62,18 +64,26 @@ export const CUSTOMIZATION_CLEARED_EVENT = "hhk:customization-cleared";
 
 export function readProductCustomization(
   productId: string,
+  legacyProductId?: string,
 ): StoredProductCustomization {
   try {
     const value: unknown = JSON.parse(
-      localStorage.getItem(productCustomizationKey(productId)) ?? "null",
+      localStorage.getItem(productCustomizationKey(productId)) ??
+        (legacyProductId
+          ? localStorage.getItem(productCustomizationKey(legacyProductId))
+          : null) ??
+        "null",
     );
     if (!isRecord(value)) return { ...emptyProductCustomization, images: [] };
     const custom = normalizeCustomization(value);
     return {
-      selectedVariantSku:
-        typeof value.selectedVariantSku === "string"
-          ? value.selectedVariantSku
+      selectedVariantId:
+        typeof value.selectedVariantId === "string"
+          ? value.selectedVariantId
           : "",
+      ...(typeof value.selectedVariantSku === "string"
+        ? { selectedVariantSku: value.selectedVariantSku }
+        : {}),
       text: custom.text ?? "",
       spotifyLink: custom.spotifyLink ?? "",
       images: custom.images ?? [],
@@ -96,7 +106,7 @@ export function writeProductCustomization(
     localStorage.setItem(
       productCustomizationKey(productId),
       JSON.stringify({
-        selectedVariantSku: value.selectedVariantSku,
+        selectedVariantId: value.selectedVariantId,
         text: value.text,
         spotifyLink: value.spotifyLink,
         images: value.images,
