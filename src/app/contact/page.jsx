@@ -110,48 +110,6 @@ const ContactUs = () => {
           </div>
         </div>
 
-        {/* Emergency Contact Number */}
-        <div className="bg-[#FFE5E5] p-8 rounded-lg shadow-lg backdrop-blur-sm mb-12">
-          <div className="flex items-center justify-center mb-6">
-            <Siren
-              size={40}
-              className="text-[#bd1818] mr-4"
-            />
-            <h2 className="font-serif font-bold text-3xl text-center text-[#bd1818]">
-              Emergency Contact Number
-            </h2>
-          </div>
-
-          <div className="text-lg leading-relaxed text-gray-800 text-center space-y-3">
-            <p>
-              Emergency Number:{" "}
-              <a
-                href="tel:+7987600654"
-                className="text-[#bd1818] font-semibold hover:underline"
-              >
-                +7987600654
-              </a>
-            </p>
-
-            <p>
-              Available 24/7
-            </p>
-          </div>
-        </div>
-
-        {/* Closing Section */}
-        <div className="text-center mt-16">
-          <div className="flex items-center justify-center mb-6">
-            <Heart
-              size={40}
-              className="text-[#bd1818] mr-4"
-            />
-            <h4 className="font-serif font-bold text-3xl text-[#bd1818] shadow-text">
-              Spread the Love, One Gift at a Time
-            </h4>
-          </div>
-        </div>
-
       </div>
     </div>
   );

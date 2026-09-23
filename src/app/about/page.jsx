@@ -42,14 +42,6 @@ const AboutUs = () => {
             Built with love for gifts, our vision is to spread love through our special gift hampers to your special ones.
           </p>
         </div>
-
-        {/* Closing Section */}
-        <div className="text-center mt-16">
-          <div className="flex items-center justify-center mb-6">
-            <Heart size={40} className="text-[#bd1818] mr-4" />
-            <h4 className="font-serif font-bold text-3xl text-[#bd1818] shadow-text">Spread the Love, One Gift at a Time</h4>
-          </div>
-        </div>
       </div>
     </div>
   );

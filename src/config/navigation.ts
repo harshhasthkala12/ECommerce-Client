@@ -44,10 +44,8 @@ export const navigationItems: readonly NavigationItem[] = [
       {
         title: "Shop the moment",
         links: [
-          { label: "Birthdays", href: "/occasions/birthdays" },
-          { label: "Anniversaries", href: "/occasions/anniversaries" },
-          { label: "Weddings", href: "/occasions/weddings" },
-          { label: "Festivals", href: "/occasions/festivals" },
+          { label: "Gifts for Her", href: "/occasions/gifts-for-her" },
+          { label: "Gifts for Him", href: "/occasions/gifts-for-him" },
         ],
       },
     ],
@@ -76,8 +74,9 @@ export const footerNavigation = [
     title: "Customer care",
     links: [
       { label: "Contact", href: "/contact" },
-      { label: "Track order", href: "/track-order" },
-      { label: "FAQ", href: "/faq" },
+      { label: "Track order", href: "/profile" },
+      { label: "FAQ", href: "/policies/faq" },
+      { label: "Corporate Gifts", href: "/collections/corporate-gifts" },
     ],
   },
   {

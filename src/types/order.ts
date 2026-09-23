@@ -80,6 +80,11 @@ export interface OrderPayment {
 export interface OrderResponse {
   orderNumber: string;
   status: OrderStatus;
+  customer?: {
+    customerName?: string;
+    guestEmail?: string;
+    guestPhone?: string;
+  };
   pricing: OrderPricing;
   appliedDiscount?: AppliedDiscount;
   shipping: OrderAddress;

@@ -175,6 +175,25 @@ function paymentErrorMessage(error: unknown): string {
   return `${message} Your order and cart are safe. Retry payment when you're ready.`;
 }
 
+function triggerOrderEmails(order: OrderCreateResponse["order"]): void {
+  const secret = process.env.NEXT_PUBLIC_EMAIL_TRIGGER_SECRET;
+  if (!secret) return;
+
+  try {
+    void fetch("/api/send-order-email", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "x-email-secret": secret,
+      },
+      body: JSON.stringify({ order }),
+      keepalive: true,
+    }).catch(() => undefined);
+  } catch {
+    // Email is a best-effort enhancement and must never alter checkout success.
+  }
+}
+
 export function CheckoutModal() {
   const dispatch = useAppDispatch();
   const store = useStore<RootState>();
@@ -375,6 +394,7 @@ export function CheckoutModal() {
           );
         }
         const response = await orderService.createOrder(payload, submissionKey);
+        triggerOrderEmails(response.order);
         if (response.accessToken)
           orderAccessTokenStorage.set(response.accessToken);
         if (isOnlinePaymentMethod(values.paymentMethod)) {
