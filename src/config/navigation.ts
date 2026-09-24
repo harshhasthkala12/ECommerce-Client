@@ -18,31 +18,65 @@ export const navigationItems: readonly NavigationItem[] = [
   { label: "Home", href: "/" },
   { label: "Shop", href: "/products" },
   {
-    label: "Categories",
-    href: "/categories",
-  },
-  {
-    label: "Personalized Gifts",
-    href: "/collections/personalized",
+    label: "Customized Frames",
+    href: "/category/customized-frames",
     groups: [
       {
-        title: "Made for you",
+        title: "Customized Frames",
         links: [
-          { label: "Portraits", href: "/collections/portraits" },
-          { label: "Wallet cards", href: "/collections/wallet-cards" },
-          { label: "Photo strips", href: "/collections/photo-strips" },
-          { label: "Phone stands", href: "/collections/phone-stands" },
+          { label: "Acrylic Frames", href: "/categories/acrylic-frames" },
+          { label: "Acrylic Plaques", href: "/categories/acrylic-plaques" },
+          { label: "Photo Frame", href: "/categories/photo-frame" },
+          { label: "Illustration Frames", href: "/categories/illustration-frames" },
+          { label: "Spotify Frame", href: "/categories/spotify-frame" },
+          { label: "Customised Canvas", href: "/categories/canvas" },
         ],
       },
     ],
   },
-  { label: "Corporate Gifts", href: "/collections/corporate-gifts" },
+  {
+    label: "Customized Products",
+    href: "/category/customized-products",
+    groups: [
+      {
+        title: "Customized Products",
+        links: [
+          { label: "Acrylic Cassette", href: "/categories/acrylic-cassette-transparent" },
+          { label: "Customized Portrait", href: "/categories/customized-portrait" },
+          { label: "Wooden Portrait", href: "/categories/wooden-portrait" },
+          { label: "Wallet Card", href: "/categories/wallet-card" },
+          { label: "Bottle", href: "/categories/bottle" },
+          { label: "Phone Stand", href: "/categories/phone-stand" },
+          { label: "Photo Booth Strips", href: "/categories/photo-booth-strips" },
+          { label: "Spotify Keychain", href: "/categories/keychain" },
+        ],
+      },
+    ],
+  },
+  {
+    label: "Standardized Products",
+    href: "/category/standardized-products", 
+    groups: [
+      {
+        title: "Standardized Products",
+        links: [
+          { label: "Canvas", href: "/categories/standard-canvas" },
+          { label: "Anime Phone Stand", href: "/categories/mobile-phone-stand" },
+          { label: "Affirmation Mirrors", href: "/categories/affirmation-mirror" },
+          { label: "Acrylic Bookmarks", href: "/categories/bookmarks" },
+          { label: "Bottle", href: "/categories/bottle" },
+          { label: "Acrylic Keychain", href: "/categories/acrylic-keychain" },
+          { label: "Diary", href: "/categories/diary" },
+        ],
+      },
+    ],
+  },
   {
     label: "Occasions",
     href: "/occasions",
     groups: [
       {
-        title: "Shop the moment",
+        title: "Gifts for Loved Ones",
         links: [
           { label: "Gifts for Her", href: "/occasions/gifts-for-her" },
           { label: "Gifts for Him", href: "/occasions/gifts-for-him" },
@@ -64,10 +98,9 @@ export const footerNavigation = [
   {
     title: "Shop",
     links: [
-      { label: "New arrivals", href: "/collections/new-arrivals" },
-      { label: "Bestsellers", href: "/collections/bestsellers" },
-      { label: "Gift hampers", href: "/collections/gift-hampers" },
-      { label: "All products", href: "/products" },
+      { label: "Our products", href: "/products" },
+      { label: "Categories", href: "/categories" },
+      { label: "Gift hampers", href: "/hampers" },
     ],
   },
   {
@@ -76,7 +109,7 @@ export const footerNavigation = [
       { label: "Contact", href: "/contact" },
       { label: "Track order", href: "/profile" },
       { label: "FAQ", href: "/policies/faq" },
-      { label: "Corporate Gifts", href: "/collections/corporate-gifts" },
+      { label: "Corporate Gifts", href: "/corporate-gifts" },
     ],
   },
   {
