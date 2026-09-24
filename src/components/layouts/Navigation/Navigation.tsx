@@ -22,7 +22,7 @@ export function Navigation() {
               <Link
                 href={item.href}
                 aria-current={active ? "page" : undefined}
-                className="text-muted-foreground hover:text-foreground aria-[current=page]:text-foreground relative inline-flex h-11 items-center gap-1 text-[0.75rem] font-medium tracking-[0.025em] whitespace-nowrap transition-colors xl:text-[0.8125rem]"
+                className="text-muted-foreground hover:text-foreground aria-[current=page]:text-foreground relative inline-flex h-11 items-center gap-1 text-[0.75rem] font-medium tracking-wide whitespace-nowrap transition-colors xl:text-[0.8125rem]"
               >
                 {item.label}
                 {item.groups?.length ? (

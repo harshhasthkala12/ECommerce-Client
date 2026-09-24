@@ -18,24 +18,25 @@ export function MegaMenu({ item }: { item: NavigationItem }) {
             >
               {group.title}
             </h3>
-            <ul
-              className={
-                item.href === "/categories"
-                  ? "grid grid-cols-2 gap-1"
-                  : "space-y-1"
-              }
-            >
-              {group.links.map((link) => (
-                <li key={link.href}>
-                  <Link
-                    href={link.href}
-                    className="text-small text-muted-foreground hover:text-foreground flex min-h-10 items-center rounded-md py-1 font-medium transition-colors"
-                  >
-                    {link.label}
-                  </Link>
-                </li>
+            <div className="grid auto-cols-48 grid-flow-col gap-6">
+              {Array.from(
+                { length: Math.ceil(group.links.length / 4) },
+                (_, i) => group.links.slice(i * 4, i * 4 + 4)
+              ).map((column, columnIndex) => (
+                <ul key={columnIndex} className="space-y-1">
+                  {column.map((link) => (
+                    <li key={link.href}>
+                      <Link
+                        href={link.href}
+                        className="text-small text-muted-foreground hover:text-foreground flex min-h-10 items-center rounded-md py-1 font-medium transition-colors"
+                      >
+                        {link.label}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
               ))}
-            </ul>
+            </div>
           </section>
         ))}
         <Link

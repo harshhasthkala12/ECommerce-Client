@@ -5,8 +5,8 @@ import {
   FeaturedProducts,
   Hero,
   NewArrivals,
-  OccasionCollections,
   PersonalizedBanner,
+  Gifts,
   Testimonials,
 } from "@/components/home";
 
@@ -29,7 +29,8 @@ export default function Home() {
       </div>
 
       <NewArrivals />
-      <OccasionCollections />
+      <Gifts />
+      {/* <OccasionCollections /> */}
       <Testimonials />
     </>
   );
