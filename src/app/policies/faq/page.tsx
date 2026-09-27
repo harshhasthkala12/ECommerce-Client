@@ -87,8 +87,8 @@ export default function FAQPage() {
           </h1>
           <p className="text-[17px] leading-relaxed text-[#2B1F1B]/75 max-w-xl mx-auto">
             Everything you need to know about ordering, customizing and
-            receiving your Harsh Hasthkala gifts. Can't find what you're
-            looking for? Reach out and we'll help directly.
+            receiving your Harsh Hasthkala gifts. Can&apos;t find what you&apos;re
+            looking for? Reach out and we&apos;ll help directly.
           </p>
         </section>
 
@@ -104,7 +104,7 @@ export default function FAQPage() {
               Still have a question?
             </h2>
             <p className="text-[#FBF3E9]/70 max-w-md mx-auto mb-10">
-              Write to us or call — we're happy to help you find the right
+              Write to us or call — we&apos;re happy to help you find the right
               gift.
             </p>
             <div className="flex flex-wrap justify-center gap-6 text-sm mb-10">

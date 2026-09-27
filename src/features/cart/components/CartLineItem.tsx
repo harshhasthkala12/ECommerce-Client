@@ -15,6 +15,11 @@ import {
   removeItem,
   CART_MAX_QUANTITY,
 } from "../store/cart-slice";
+import {
+  ANALYTICS_CURRENCY,
+  cartItemToAnalyticsItem,
+  trackEcommerceEvent,
+} from "@/lib/analytics";
 
 export function CartLineItem({
   item,
@@ -29,6 +34,15 @@ export function CartLineItem({
   const key = getCartItemKey(item);
   const price = getCartItemPrice(item);
   const image = getCartItemImage(item);
+  const trackQuantityChange = (
+    event: "add_to_cart" | "remove_from_cart",
+    quantity: number,
+  ) =>
+    trackEcommerceEvent(event, {
+      currency: ANALYTICS_CURRENCY,
+      value: price * quantity,
+      items: [cartItemToAnalyticsItem(item, quantity)],
+    });
 
   return (
     <article
@@ -76,7 +90,10 @@ export function CartLineItem({
           </div>
           <button
             type="button"
-            onClick={() => dispatch(removeItem(key))}
+            onClick={() => {
+              trackQuantityChange("remove_from_cart", item.quantity);
+              dispatch(removeItem(key));
+            }}
             aria-label={`Remove ${item.product.name}`}
             className="text-muted-foreground hover:text-danger -mt-2 -mr-2 flex size-11 shrink-0 items-center justify-center rounded-full transition-colors"
           >
@@ -118,7 +135,10 @@ export function CartLineItem({
           >
             <button
               type="button"
-              onClick={() => dispatch(decrementQuantity(key))}
+              onClick={() => {
+                trackQuantityChange("remove_from_cart", 1);
+                dispatch(decrementQuantity(key));
+              }}
               aria-label="Decrease quantity"
               className="center size-10 rounded-full"
             >
@@ -132,7 +152,10 @@ export function CartLineItem({
             </span>
             <button
               type="button"
-              onClick={() => dispatch(incrementQuantity(key))}
+              onClick={() => {
+                trackQuantityChange("add_to_cart", 1);
+                dispatch(incrementQuantity(key));
+              }}
               disabled={item.quantity >= CART_MAX_QUANTITY}
               aria-label="Increase quantity"
               className="center size-10 rounded-full"

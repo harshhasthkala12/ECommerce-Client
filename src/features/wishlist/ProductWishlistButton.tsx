@@ -10,6 +10,12 @@ import { cn } from "@/utils/cn";
 import { useWishlistState, useWishlistError } from "./store/wishlist-hooks";
 import { changeWishlist, loadWishlist } from "./store/wishlist-slice";
 import { wishlistLoginUrl } from "./wishlist-login";
+import {
+  ANALYTICS_CURRENCY,
+  productToAnalyticsItem,
+  trackEcommerceEvent,
+  type AnalyticsItem,
+} from "@/lib/analytics";
 
 const subscribeHydration = () => () => {};
 const clientHydrated = () => true;
@@ -18,11 +24,13 @@ const serverHydrated = () => false;
 export function ProductWishlistButton({
   productId,
   name,
+  analyticsItem,
   className,
   iconClassName,
 }: {
   productId: string;
   name: string;
+  analyticsItem?: AnalyticsItem;
   className?: string;
   iconClassName?: string;
 }) {
@@ -56,12 +64,27 @@ export function ProductWishlistButton({
       }
     }
     if (store.getState().auth.user?.uid !== uid) return;
+    const wasSaved = store.getState().wishlist.productIds.includes(productId);
     const result = await dispatch(
       changeWishlist({
         productId,
-        saved: store.getState().wishlist.productIds.includes(productId),
+        saved: wasSaved,
       }),
     );
+    if (changeWishlist.fulfilled.match(result) && !wasSaved) {
+      const addedProduct = result.payload.find(
+        (product) => product._id === productId,
+      );
+      const item =
+        analyticsItem ??
+        (addedProduct ? productToAnalyticsItem(addedProduct) : undefined);
+      if (item)
+        trackEcommerceEvent("add_to_wishlist", {
+          currency: ANALYTICS_CURRENCY,
+          value: item.price,
+          items: [{ ...item, quantity: 1 }],
+        });
+    }
     if (
       changeWishlist.rejected.match(result) &&
       !result.meta.condition &&

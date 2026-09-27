@@ -53,6 +53,7 @@ import { clearOrphanedProductCustomizations } from "@/features/products";
 import type { RootState } from "@/store";
 import { productCurrency as money } from "@/lib/product";
 import { CustomizationImage } from "@/components/product/Customization/CustomizationImage";
+import { trackCartEvent, trackPurchase } from "@/lib/analytics";
 import { writeCartStorage } from "@/features/cart/store/cart-storage";
 import {
   clearOrderSubmission,
@@ -177,9 +178,11 @@ function paymentErrorMessage(error: unknown): string {
 
 function triggerOrderEmails(order: OrderCreateResponse["order"]): void {
   const secret = process.env.NEXT_PUBLIC_EMAIL_TRIGGER_SECRET;
+  console.log(secret)
   if (!secret) return;
 
   try {
+    console.log('trigger order email')
     void fetch("/api/send-order-email", {
       method: "POST",
       headers: {
@@ -212,6 +215,7 @@ export function CheckoutModal() {
   const dialog = useRef<HTMLDivElement>(null);
   const inFlight = useRef(false);
   const uploadSession = useRef<string | null>(null);
+  const checkoutTrackedForOpen = useRef(false);
   const {
     register,
     handleSubmit,
@@ -272,6 +276,16 @@ export function CheckoutModal() {
       }
     }
   }, [phonePeRecovery, startPhonePeHandoff]);
+
+  useEffect(() => {
+    if (!open) {
+      checkoutTrackedForOpen.current = false;
+      return;
+    }
+    if (checkoutTrackedForOpen.current || items.length === 0) return;
+    checkoutTrackedForOpen.current = true;
+    trackCartEvent("begin_checkout", items);
+  }, [items, open]);
 
   useEffect(() => {
     if (!open) return;
@@ -397,6 +411,7 @@ export function CheckoutModal() {
         triggerOrderEmails(response.order);
         if (response.accessToken)
           orderAccessTokenStorage.set(response.accessToken);
+        trackPurchase(response.order);
         if (isOnlinePaymentMethod(values.paymentMethod)) {
           const recovery = createPhonePeRecovery(response);
           phonePeOrderCreated = true;

@@ -6,6 +6,7 @@ import type { Product } from "@/types";
 import { getDefaultCartVariant } from "@/features/cart";
 import { getProductPrice, productCurrency as currency } from "@/lib/product";
 import { sortProductImages } from "@/types/product";
+import { productToAnalyticsItem } from "@/lib/analytics";
 
 export function ProductCard({
   product,
@@ -67,6 +68,9 @@ export function ProductCard({
           <ProductWishlistButton
             productId={product._id}
             name={product.name}
+            analyticsItem={productToAnalyticsItem(product, {
+              variant: activeVariant,
+            })}
             className="center bg-surface text-foreground shadow-soft hover:text-primary size-11 rounded-full"
             iconClassName="size-4"
           />

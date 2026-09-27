@@ -3,8 +3,6 @@ import {
   Phone,
   Mail,
   MapPin,
-  Siren,
-  Heart,
 } from "lucide-react";
 
 export const metadata = {

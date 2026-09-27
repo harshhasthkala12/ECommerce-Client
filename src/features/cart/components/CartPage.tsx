@@ -11,6 +11,7 @@ import {
 } from "../store/cart-selectors";
 import { CartLineItem } from "./CartLineItem";
 import { CartSummary } from "./CartSummary";
+import { trackCartEvent } from "@/lib/analytics";
 
 export function CartPage() {
   const dispatch = useAppDispatch();
@@ -52,7 +53,10 @@ export function CartPage() {
         </div>
         <button
           type="button"
-          onClick={() => dispatch(clearCart())}
+          onClick={() => {
+            trackCartEvent("remove_from_cart", items);
+            dispatch(clearCart());
+          }}
           className="text-muted-foreground hover:text-danger min-h-11 text-sm underline underline-offset-4"
         >
           Clear cart

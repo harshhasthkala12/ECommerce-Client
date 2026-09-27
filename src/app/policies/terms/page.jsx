@@ -6,7 +6,6 @@ import {
   Lock,
   Database,
   Mail,
-  Heart,
 } from "lucide-react";
 
 export const metadata = {

@@ -257,7 +257,12 @@ export async function CategoryDetailPage({
               />
             </div>
             <div>
-              <ProductGrid products={products} clearHref={basePath} />
+              <ProductGrid
+                products={products}
+                clearHref={basePath}
+                itemListId={`category_${category.slug}`}
+                itemListName={category.name}
+              />
               {pagination ? (
                 <CatalogPagination
                   basePath={basePath}

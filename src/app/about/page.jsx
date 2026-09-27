@@ -1,5 +1,5 @@
 import React from "react";
-import { Heart, Gift, Palette } from "lucide-react";
+import { Gift, Palette } from "lucide-react";
 
 export const metadata = {
   title: "About Us | Harsh Hasthkala",

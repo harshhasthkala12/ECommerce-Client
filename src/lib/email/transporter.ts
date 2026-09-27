@@ -26,11 +26,11 @@ function requireEnvironment(name: string): string {
 }
 
 export function getEmailTriggerSecret(): string | undefined {
-  return readEnvironment("EMAIL_TRIGGER_SECRET");
+  return readEnvironment("NEXT_PUBLIC_EMAIL_TRIGGER_SECRET");
 }
 
 export function getAdminAccount(): string {
-  return requireEnvironment("ADMIN_ACCOUNT");
+  return requireEnvironment("NEXT_PUBLIC_ADMIN_ACCOUNT");
 }
 
 export function getEmailSiteUrl(): string {
@@ -52,16 +52,16 @@ export function getEmailSiteUrl(): string {
 export function getEmailSender(): { name: string; address: string } {
   return {
     name: "Harsh Hasthkala",
-    address: requireEnvironment("SMTP_USER"),
+    address: requireEnvironment("NEXT_PUBLIC_SMTP_USER"),
   };
 }
 
 /** Reused by both messages for the lifetime of a warm serverless instance. */
 export function getEmailTransporter(): Transporter {
-  const host = requireEnvironment("SMTP_HOST");
-  const portValue = requireEnvironment("SMTP_PORT");
-  const user = requireEnvironment("SMTP_USER");
-  const pass = requireEnvironment("SMTP_PASS");
+  const host = requireEnvironment("NEXT_PUBLIC_SMTP_HOST");
+  const portValue = requireEnvironment("NEXT_PUBLIC_SMTP_PORT");
+  const user = requireEnvironment("NEXT_PUBLIC_SMTP_USER");
+  const pass = requireEnvironment("NEXT_PUBLIC_SMTP_PASS");
   const port = Number(portValue);
 
   if (!Number.isInteger(port) || port < 1 || port > 65_535) {

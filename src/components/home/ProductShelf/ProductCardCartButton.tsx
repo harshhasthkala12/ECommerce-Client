@@ -15,6 +15,11 @@ import { writeCartStorage } from "@/features/cart/store/cart-storage";
 import { setActiveModal } from "@/features/ui";
 import { useAppDispatch, useAppSelector } from "@/hooks/redux";
 import type { Product } from "@/types";
+import {
+  ANALYTICS_CURRENCY,
+  cartItemToAnalyticsItem,
+  trackEcommerceEvent,
+} from "@/lib/analytics";
 
 export function ProductCardCartButton({ product }: { product: Product }) {
   const dispatch = useAppDispatch();
@@ -57,6 +62,11 @@ export function ProductCardCartButton({ product }: { product: Product }) {
       return;
     }
     dispatch(addItem(cartItem));
+    trackEcommerceEvent("add_to_cart", {
+      currency: ANALYTICS_CURRENCY,
+      value: cartItem.product.price * cartItem.quantity,
+      items: [cartItemToAnalyticsItem(cartItem)],
+    });
     toast.success(`${product.name} added to your bag`);
     dispatch(setActiveModal("cart"));
   };

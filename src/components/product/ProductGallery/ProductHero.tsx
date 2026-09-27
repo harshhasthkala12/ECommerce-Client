@@ -13,6 +13,8 @@ import {
 import { ProductInfo } from "../ProductInfo/ProductInfo";
 import { ProductGallery } from "./ProductGallery";
 import { getSelectableVariants } from "@/lib/product";
+import { productToAnalyticsItem } from "@/lib/analytics";
+import { ProductViewTracker } from "@/components/analytics/EcommerceTrackers";
 
 export function ProductHero({ product }: { product: Product }) {
   const productId = product._id;
@@ -93,26 +95,29 @@ export function ProductHero({ product }: { product: Product }) {
   };
 
   return (
-    <div className="grid gap-10 lg:grid-cols-[minmax(0,1.15fr)_minmax(22rem,.85fr)] lg:gap-16 xl:gap-24">
-      <ProductGallery
-        images={product.images}
-        name={product.name}
-        variantImage={variant?.imageUrl}
-        variantKey={variant?.sku}
-      />
-      <ProductInfo
-        product={product}
-        selectedVariant={variant}
-        onVariantChange={selectVariant}
-        customization={customization}
-        onCustomizationChange={(update) => {
-          cleared.current = false;
-          setCustomization(update);
-        }}
-        ready={restored}
-        preparingImages={preparingImages}
-        onPreparingChange={setPreparingImages}
-      />
-    </div>
+    <>
+      <ProductViewTracker item={productToAnalyticsItem(product, { variant })} />
+      <div className="grid gap-10 lg:grid-cols-[minmax(0,1.15fr)_minmax(22rem,.85fr)] lg:gap-16 xl:gap-24">
+        <ProductGallery
+          images={product.images}
+          name={product.name}
+          variantImage={variant?.imageUrl}
+          variantKey={variant?.sku}
+        />
+        <ProductInfo
+          product={product}
+          selectedVariant={variant}
+          onVariantChange={selectVariant}
+          customization={customization}
+          onCustomizationChange={(update) => {
+            cleared.current = false;
+            setCustomization(update);
+          }}
+          ready={restored}
+          preparingImages={preparingImages}
+          onPreparingChange={setPreparingImages}
+        />
+      </div>
+    </>
   );
 }

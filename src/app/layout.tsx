@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
+import { GoogleTagManager } from "@next/third-parties/google";
+import { Suspense } from "react";
 import { AppProviders } from "@/providers";
 import { Footer, Header } from "@/components/layouts";
+import { PageTracker } from "@/components/analytics/PageTracker";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -16,9 +19,14 @@ export default function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const gtmId = process.env.NEXT_PUBLIC_GTM_ID?.trim();
+
   return (
     <html lang="en" className="h-full antialiased">
       <body className="flex min-h-full flex-col">
+        <Suspense fallback={null}>
+          <PageTracker />
+        </Suspense>
         <AppProviders>
           <Header />
           <main id="main-content" className="flex flex-1 flex-col">
@@ -27,6 +35,7 @@ export default function RootLayout({
           <Footer />
         </AppProviders>
       </body>
+      {gtmId ? <GoogleTagManager gtmId={gtmId} /> : null}
     </html>
   );
 }

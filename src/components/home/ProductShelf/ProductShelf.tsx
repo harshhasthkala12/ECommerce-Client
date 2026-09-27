@@ -3,6 +3,8 @@
 import { useFeaturedProducts, useNewArrivals } from "@/hooks/product";
 import { ProductCard } from "./ProductCard";
 import { ProductGridSkeleton } from "./ProductSkeleton";
+import { ProductListTracker } from "@/components/analytics/EcommerceTrackers";
+import { productToAnalyticsItem } from "@/lib/analytics";
 
 type Props = { kind: "featured" | "new" };
 
@@ -41,14 +43,31 @@ export function ProductShelf({ kind }: Props) {
       </div>
     );
   return (
-    <div className="grid grid-cols-1 gap-x-4 gap-y-9 min-[390px]:grid-cols-2 md:grid-cols-3 md:gap-6 lg:grid-cols-4">
-      {products.map((product) => (
-        <ProductCard
-          key={product._id}
-          product={product}
-          label={kind === "new" ? "New" : undefined}
-        />
-      ))}
-    </div>
+    <>
+      <ProductListTracker
+        itemListId={kind === "featured" ? "featured_products" : "new_arrivals"}
+        itemListName={
+          kind === "featured" ? "Featured products" : "New arrivals"
+        }
+        items={products.map((product, index) =>
+          productToAnalyticsItem(product, {
+            index,
+            itemListId:
+              kind === "featured" ? "featured_products" : "new_arrivals",
+            itemListName:
+              kind === "featured" ? "Featured products" : "New arrivals",
+          }),
+        )}
+      />
+      <div className="grid grid-cols-1 gap-x-4 gap-y-9 min-[390px]:grid-cols-2 md:grid-cols-3 md:gap-6 lg:grid-cols-4">
+        {products.map((product) => (
+          <ProductCard
+            key={product._id}
+            product={product}
+            label={kind === "new" ? "New" : undefined}
+          />
+        ))}
+      </div>
+    </>
   );
 }
