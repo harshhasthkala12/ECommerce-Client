@@ -28,6 +28,11 @@ import {
   getProductPrice,
   isProductPrice,
 } from "@/lib/product";
+import {
+  ANALYTICS_CURRENCY,
+  productToAnalyticsItem,
+  trackEcommerceEvent,
+} from "@/lib/analytics";
 
 export function ProductInfo({
   product,
@@ -133,6 +138,16 @@ export function ProductInfo({
       return;
     }
     dispatch(addItem(cartItem));
+    trackEcommerceEvent("add_to_cart", {
+      currency: ANALYTICS_CURRENCY,
+      value: price,
+      items: [
+        productToAnalyticsItem(product, {
+          variant: selectedVariant,
+          quantity: 1,
+        }),
+      ],
+    });
 
     setAdded(true);
 
@@ -224,6 +239,9 @@ export function ProductInfo({
         <ProductWishlistButton
           productId={product._id}
           name={product.name}
+          analyticsItem={productToAnalyticsItem(product, {
+            variant: selectedVariant,
+          })}
           className="center border-border size-14 rounded-full border"
         />
         <ShareButton

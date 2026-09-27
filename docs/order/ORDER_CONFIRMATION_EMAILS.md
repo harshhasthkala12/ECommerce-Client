@@ -17,23 +17,23 @@ Configure these in every deployed Next.js environment and restart/redeploy after
 changing them:
 
 ```dotenv
-SMTP_HOST=smtp.gmail.com
-SMTP_PORT=465
-SMTP_USER=orders@harshhasthkala.com
-SMTP_PASS=<gmail-app-password>
-ADMIN_ACCOUNT=<admin-notification-email>
+NEXT_PUBLIC_SMTP_HOST=smtp.gmail.com
+NEXT_PUBLIC_SMTP_PORT=465
+NEXT_PUBLIC_SMTP_USER=orders@harshhasthkala.com
+NEXT_PUBLIC_SMTP_PASS=<gmail-app-password>
+NEXT_PUBLIC_ADMIN_ACCOUNT=<admin-notification-email>
 NEXT_PUBLIC_SITE_URL=https://harshhasthkala.com
 EMAIL_TRIGGER_SECRET=<long-random-value>
 NEXT_PUBLIC_EMAIL_TRIGGER_SECRET=<same-long-random-value>
 ```
 
-- `SMTP_PORT=465` uses implicit TLS. Port `587` is also supported with STARTTLS.
+- `NEXT_PUBLIC_SMTP_PORT=465` uses implicit TLS. Port `587` is also supported with STARTTLS.
 - For Gmail or Google Workspace, enable 2-Step Verification for the sending
-  account and use an App Password for `SMTP_PASS`; do not use the account's
+  account and use an App Password for `NEXT_PUBLIC_SMTP_PASS`; do not use the account's
   normal password.
-- `SMTP_USER`, `SMTP_PASS`, and `ADMIN_ACCOUNT` are read only by server code and
+- `NEXT_PUBLIC_SMTP_USER`, `NEXT_PUBLIC_SMTP_PASS`, and `NEXT_PUBLIC_ADMIN_ACCOUNT` are read only by server code and
   must never use a `NEXT_PUBLIC_` prefix.
-- `EMAIL_TRIGGER_SECRET` is the server-side comparison value.
+- `NEXT_PUBLIC_EMAIL_TRIGGER_SECRET` is the server-side comparison value.
   `NEXT_PUBLIC_EMAIL_TRIGGER_SECRET` is required because the request originates
   in the browser. Any `NEXT_PUBLIC_` value is present in the browser bundle, so
   this header prevents accidental/mismatched calls but is not strong caller

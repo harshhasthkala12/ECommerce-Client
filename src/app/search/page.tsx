@@ -3,6 +3,7 @@ import { SearchIcon } from "lucide-react";
 import { ProductGrid } from "@/components/product/ProductListing/ProductGrid";
 import { CatalogPagination } from "@/components/product/ProductListing/CatalogPagination";
 import { productService } from "@/services/product";
+import { SearchTracker } from "@/components/analytics/EcommerceTrackers";
 
 export const metadata: Metadata = {
   title: "Search",
@@ -32,6 +33,7 @@ export default async function SearchPage({
 
   return (
     <main className="container-wrapper pt-10 pb-24 sm:pt-14">
+      <SearchTracker searchTerm={q} />
       <header className="pb-10 sm:pb-12">
         <p className="text-primary text-xs font-semibold tracking-[0.18em] uppercase">
           Find something meaningful
@@ -41,8 +43,8 @@ export default async function SearchPage({
         </h1>
         {pagination ? (
           <p className="text-muted-foreground mt-4 text-sm">
-            {pagination.total}{" "}
-            {pagination.total === 1 ? "product" : "products"} found
+            {pagination.total} {pagination.total === 1 ? "product" : "products"}{" "}
+            found
           </p>
         ) : null}
       </header>
@@ -52,6 +54,8 @@ export default async function SearchPage({
           <ProductGrid
             products={products}
             clearHref={`/search?q=${encodeURIComponent(q)}`}
+            itemListId="search_results"
+            itemListName={`Search results: ${q}`}
           />
           {pagination ? (
             <CatalogPagination

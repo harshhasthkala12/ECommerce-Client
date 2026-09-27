@@ -1,6 +1,8 @@
 import { ProductCard } from "@/components/home/ProductShelf/ProductCard";
 import { productService } from "@/services/product";
 import type { Product } from "@/types";
+import { ProductListTracker } from "@/components/analytics/EcommerceTrackers";
+import { productToAnalyticsItem } from "@/lib/analytics";
 
 export async function RelatedProducts({
   productMongoId,
@@ -22,6 +24,17 @@ export async function RelatedProducts({
   if (products.length === 0) return null;
   return (
     <section aria-labelledby="related-title" className="py-16 sm:py-24">
+      <ProductListTracker
+        itemListId="related_products"
+        itemListName="Related products"
+        items={products.map((product, index) =>
+          productToAnalyticsItem(product, {
+            index,
+            itemListId: "related_products",
+            itemListName: "Related products",
+          }),
+        )}
+      />
       <div className="flex items-end justify-between gap-4">
         <div>
           <p className="text-muted-foreground text-xs font-medium tracking-[0.16em] uppercase">

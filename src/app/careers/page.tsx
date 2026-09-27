@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { Fraunces, Work_Sans } from "next/font/google";
 import {
   Palette,
@@ -169,9 +168,9 @@ export default function CareerPage() {
               Where craft meets career.
             </h1>
             <p className="text-[17px] leading-relaxed text-[#2B1F1B]/75 max-w-md mb-9">
-              We're a small studio of artisans turning ordinary moments into
-              things people keep for years. If you'd rather make something
-              real than sit in on another meeting about it, we'd like to meet
+              We&apos;re a small studio of artisans turning ordinary moments into
+              things people keep for years. If you&apos;d rather make something
+              real than sit in on another meeting about it, we&apos;d like to meet
               you.
             </p>
             <div className="flex flex-wrap items-center gap-4">
@@ -252,8 +251,8 @@ export default function CareerPage() {
             Open positions
           </h2>
           <p className="text-[#2B1F1B]/70 max-w-xl mb-6">
-            Every role below works out of our Jabalpur studio. Don't see a
-            fit? Write to us anyway — we're growing quickly.
+            Every role below works out of our Jabalpur studio. Don&apos;t see a
+            fit? Write to us anyway — we&apos;re growing quickly.
           </p>
 
           <a
@@ -308,7 +307,7 @@ export default function CareerPage() {
         <section className="bg-[#2B1F1B] text-[#FBF3E9]">
           <div className="max-w-6xl mx-auto px-6 lg:px-10 py-20">
             <h2 className="font-serif-brand text-3xl sm:text-4xl font-semibold mb-14 max-w-lg">
-              How you'll join us
+              How you&apos;ll join us
             </h2>
             <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-10">
               {STEPS.map((s) => (

@@ -6,6 +6,11 @@ import { useAppDispatch, useAppStore } from "@/hooks/redux";
 import { loadWishlist, changeWishlist } from "./store/wishlist-slice";
 import { useWishlistError } from "./store/wishlist-hooks";
 import { takeWishlistLoginProduct } from "./wishlist-login";
+import {
+  ANALYTICS_CURRENCY,
+  productToAnalyticsItem,
+  trackEcommerceEvent,
+} from "@/lib/analytics";
 
 export function WishlistSync() {
   const { user, isAuthenticated } = useAuth();
@@ -32,6 +37,19 @@ export function WishlistSync() {
         const changed = await dispatch(
           changeWishlist({ productId, saved: false }),
         );
+        if (changeWishlist.fulfilled.match(changed)) {
+          const addedProduct = changed.payload.find(
+            (product) => product._id === productId,
+          );
+          if (addedProduct) {
+            const item = productToAnalyticsItem(addedProduct);
+            trackEcommerceEvent("add_to_wishlist", {
+              currency: ANALYTICS_CURRENCY,
+              value: item.price,
+              items: [{ ...item, quantity: 1 }],
+            });
+          }
+        }
         if (
           changeWishlist.rejected.match(changed) &&
           !changed.meta.condition &&

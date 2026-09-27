@@ -173,7 +173,11 @@ export async function OccasionCatalogPage({
           <div>
             {products.length ? (
               <>
-                <ProductGrid products={products} />
+                <ProductGrid
+                  products={products}
+                  itemListId={`occasion_${occasion}`}
+                  itemListName={collection.title}
+                />
                 <CatalogPagination
                   basePath={collection.href}
                   searchParams={raw}
