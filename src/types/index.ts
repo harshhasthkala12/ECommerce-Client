@@ -1,4 +1,5 @@
 export type * from "./api";
+export type * from "./blog";
 export type * from "./cart";
 export type * from "./category";
 export type * from "./pagination";

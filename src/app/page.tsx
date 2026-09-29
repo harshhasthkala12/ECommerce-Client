@@ -5,7 +5,6 @@ import {
   FeaturedProducts,
   Hero,
   NewArrivals,
-  PersonalizedBanner,
   Gifts,
   Testimonials,
 } from "@/components/home";
@@ -23,11 +22,6 @@ export default function Home() {
       <FeaturedCategories />
       <BrandStory />
       <FeaturedProducts />
-
-      <div className="hidden lg:block">
-        <PersonalizedBanner />
-      </div>
-
       <NewArrivals />
       <Gifts />
       {/* <OccasionCollections /> */}

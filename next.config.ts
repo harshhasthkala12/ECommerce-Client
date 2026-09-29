@@ -30,6 +30,8 @@ const connectSources = [
   "https://connect.facebook.net",
   "https://www.facebook.com",
   "https://graph.facebook.com",
+  "https://api.iconify.design",
+  "https://api.simplesvg.com"
 ];
 const contentSecurityPolicy = [
   "default-src 'self'",
