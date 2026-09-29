@@ -10,6 +10,13 @@ export const ENDPOINTS = {
   RELATED_PRODUCTS: (productId: string) =>
     `/products/related/${encodePathSegment(productId)}` as const,
 
+  BLOGS: "/blogs",
+  BLOG_BY_SLUG: (slug: string) => `/blogs/${encodePathSegment(slug)}` as const,
+  BLOG_LIKE: (slug: string) =>
+    `/blogs/${encodePathSegment(slug)}/like` as const,
+  BLOG_COMMENT: (slug: string) =>
+    `/blogs/${encodePathSegment(slug)}/comment` as const,
+
   CATEGORIES: "/categories",
   CATEGORY_TREE: "/categories/tree",
   CATEGORY_BY_SLUG: (slug: string) =>

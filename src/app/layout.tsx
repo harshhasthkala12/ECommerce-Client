@@ -4,9 +4,11 @@ import { Suspense } from "react";
 import { AppProviders } from "@/providers";
 import { Footer, Header } from "@/components/layouts";
 import { PageTracker } from "@/components/analytics/PageTracker";
+import { getSiteUrl } from "@/lib/site-url";
 import "./globals.css";
 
 export const metadata: Metadata = {
+  metadataBase: getSiteUrl(),
   title: {
     default: "Harsh Hasthkala",
     template: "%s | Harsh Hasthkala",
