@@ -11,6 +11,13 @@ import {
 } from "@/components/product";
 import { parseCatalogQuery } from "@/lib/catalog-query";
 import { productService } from "@/services/product";
+import { JsonLd } from "@/components/seo";
+import {
+  absolutePublicUrl,
+  buildBreadcrumbJsonLd,
+  catalogCanonicalUrl,
+  catalogIndexing,
+} from "@/lib/seo";
 
 const occasions = {
   her: {
@@ -36,19 +43,32 @@ export type OccasionCatalogPageProps = {
   searchParams: Promise<CatalogSearchParams>;
 };
 
-export function getOccasionMetadata(occasion: Occasion): Metadata {
+export function getOccasionMetadata(
+  occasion: Occasion,
+  searchParams: CatalogSearchParams = {},
+): Metadata {
   const collection = occasions[occasion];
   const title = `${collection.title} | Harsh Hasthkala`;
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL?.trim().replace(/\/$/, "");
-  const image = siteUrl ? `${siteUrl}${collection.image}` : collection.image;
+  const image = absolutePublicUrl(collection.image);
+  const indexing = catalogIndexing(collection.href, searchParams);
+  const { canonical } = catalogCanonicalUrl(collection.href, searchParams);
 
   return {
     title: { absolute: title },
     description: collection.description,
+    ...indexing,
     openGraph: {
+      type: "website",
       title,
       description: collection.description,
-      images: [image],
+      url: canonical,
+      images: image ? [{ url: image, alt: collection.title }] : [],
+    },
+    twitter: {
+      card: image ? "summary_large_image" : "summary",
+      title,
+      description: collection.description,
+      images: image ? [image] : undefined,
     },
   };
 }
@@ -70,9 +90,15 @@ export async function OccasionCatalogPage({
   });
   const { products, pagination } = response.data.data;
   const total = pagination.total;
+  const breadcrumbData = buildBreadcrumbJsonLd([
+    { name: "Home", path: "/" },
+    { name: "Occasions", path: "/occasions" },
+    { name: collection.title, path: collection.href },
+  ]);
 
   return (
     <main className="container-wrapper pb-24 sm:pb-32">
+      <JsonLd data={breadcrumbData} />
       <nav
         aria-label="Breadcrumb"
         className="text-muted-foreground pt-6 text-xs"

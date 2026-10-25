@@ -4,6 +4,7 @@ import { ProfileView } from "@/features/profile";
 export const metadata: Metadata = {
   title: "My Profile",
   description: "View your Harsh Hasthkala customer profile.",
+  robots: { index: false, follow: false },
 };
 
 export default function ProfilePage() {

@@ -7,8 +7,9 @@ import {
 
 export async function generateMetadata({
   params,
+  searchParams,
 }: CategoryPageProps): Promise<Metadata> {
-  return generateCategoryMetadata(params, "children");
+  return generateCategoryMetadata(params, searchParams, "children");
 }
 
 export default function CategoryPage(props: CategoryPageProps) {

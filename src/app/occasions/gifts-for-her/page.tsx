@@ -3,8 +3,13 @@ import {
   OccasionCatalogPage,
   type OccasionCatalogPageProps,
 } from "@/components/occasion";
+import type { Metadata } from "next";
 
-export const metadata = getOccasionMetadata("her");
+export async function generateMetadata({
+  searchParams,
+}: Pick<OccasionCatalogPageProps, "searchParams">): Promise<Metadata> {
+  return getOccasionMetadata("her", await searchParams);
+}
 
 export default function GiftsForHerPage({
   searchParams,

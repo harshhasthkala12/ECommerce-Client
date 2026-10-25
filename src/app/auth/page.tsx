@@ -4,6 +4,7 @@ import { AuthForm } from "@/features/auth/AuthForm";
 export const metadata: Metadata = {
   title: "Login",
   description: "Sign in securely to your Harsh Hasthkala account.",
+  robots: { index: false, follow: false },
 };
 
 export default function AuthPage() {

@@ -8,6 +8,8 @@ import { SearchTracker } from "@/components/analytics/EcommerceTrackers";
 export const metadata: Metadata = {
   title: "Search",
   description: "Search handcrafted gifts from Harsh Hasthkala.",
+  alternates: { canonical: "/search" },
+  robots: { index: false, follow: true },
 };
 
 type RawSearchParams = Record<string, string | string[] | undefined>;

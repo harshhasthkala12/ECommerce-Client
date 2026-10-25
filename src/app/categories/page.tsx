@@ -5,9 +5,18 @@ import { CategoryGrid } from "@/components/category";
 import { categoryService } from "@/services/category";
 
 export const metadata: Metadata = {
-  title: "Shop by Category | Harsh Hasthkala",
+  title: "Shop by Category",
   description:
     "Explore handcrafted gifts and thoughtful keepsakes by category at Harsh Hasthkala.",
+  alternates: { canonical: "/categories" },
+  robots: { index: true, follow: true },
+  openGraph: {
+    type: "website",
+    url: "/categories",
+    title: "Shop by Category | Harsh Hasthkala",
+    description:
+      "Explore handcrafted gifts and thoughtful keepsakes by category at Harsh Hasthkala.",
+  },
 };
 
 export default async function CategoriesPage() {

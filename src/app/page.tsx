@@ -10,9 +10,11 @@ import {
 } from "@/components/home";
 
 export const metadata: Metadata = {
-  title: "Harsh Hasthkala",
+  title: { absolute: "Harsh Hasthkala | Personalized Handcrafted Gifts" },
   description:
     "Discover premium handmade, personalized, corporate and festival gifts crafted in India by Harsh Hasthkala.",
+  alternates: { canonical: "/" },
+  robots: { index: true, follow: true },
 };
 
 export default function Home() {

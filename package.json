@@ -9,6 +9,7 @@
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
     "type-check": "tsc --noEmit",
+    "test:seo": "node tests/seo-regression.cjs",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
   },

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Fraunces, Work_Sans } from "next/font/google";
+import { fraunces, workSans } from "@/app/brand-fonts";
 import {
   Palette,
   Heart,
@@ -15,18 +15,6 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { FaLinkedinIn } from "react-icons/fa";
-
-const fraunces = Fraunces({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
-  variable: "--font-fraunces",
-});
-
-const workSans = Work_Sans({
-  subsets: ["latin"],
-  weight: ["400", "500", "600"],
-  variable: "--font-work-sans",
-});
 
 export const metadata: Metadata = {
   title: "Careers | Harsh Hasthkala",
@@ -192,7 +180,7 @@ export default function CareerPage() {
           </div>
 
           {/* Hanging tag cluster */}
-          <div className="relative h-[380px] hidden sm:block">
+          <div className="relative h-95 hidden sm:block">
             <div className="absolute left-1/2 top-0 bottom-0 w-px bg-[#2B1F1B]/15" />
             {TAGS.map((tag, i) => {
               const Icon = tag.icon;
@@ -280,11 +268,11 @@ export default function CareerPage() {
                     <span className="text-xs font-medium px-2.5 py-1 rounded-full bg-[#F3DCD2] text-[#732A30]">
                       {role.dept}
                     </span>
-                    <span className="text-xs font-medium px-2.5 py-1 rounded-full bg-[#2B1F1B]/[0.05] text-[#2B1F1B]/70 flex items-center gap-1">
+                    <span className="text-xs font-medium px-2.5 py-1 rounded-full bg-[#2B1F1B]/5 text-[#2B1F1B]/70 flex items-center gap-1">
                       <MapPin size={11} />
                       {role.location}
                     </span>
-                    <span className="text-xs font-medium px-2.5 py-1 rounded-full bg-[#2B1F1B]/[0.05] text-[#2B1F1B]/70">
+                    <span className="text-xs font-medium px-2.5 py-1 rounded-full bg-[#2B1F1B]/5 text-[#2B1F1B]/70">
                       {role.type}
                     </span>
                   </div>

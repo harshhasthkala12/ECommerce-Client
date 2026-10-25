@@ -60,13 +60,13 @@ export function ProductInfo({
   const price = getProductPrice(product, selectedVariant);
   const productId = product.productId || product._id;
 
-  const canBuy =
-    ready &&
+  const available =
     product.isAvailable &&
     Boolean(selectedVariant?.isActive) &&
     selectedVariant?.isAvailable !== false &&
     Boolean(selectedVariant?.sku) &&
     isProductPrice(price);
+  const canBuy = ready && available;
 
   const ratingLabel = useMemo(
     () =>
@@ -193,7 +193,7 @@ export function ProductInfo({
       <div className="border-border mt-7 border-y py-6">
         <Price price={price} />
         <div className="mt-3">
-          <Availability available={canBuy} />
+          <Availability available={available} />
         </div>
       </div>
       <div className="mt-7">

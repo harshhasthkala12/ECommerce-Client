@@ -17,6 +17,13 @@ import { categoryService } from "@/services/category";
 import { productService } from "@/services/product";
 import { CategoryGrid } from "@/components/category";
 import { categoryHref } from "@/lib/category";
+import { JsonLd } from "@/components/seo";
+import {
+  absolutePublicUrl,
+  buildBreadcrumbJsonLd,
+  catalogCanonicalUrl,
+  catalogIndexing,
+} from "@/lib/seo";
 
 export type CategoryPageProps = {
   params: Promise<{ slug: string }>;
@@ -44,26 +51,42 @@ async function loadCategory(slug: string, kind: CategoryPageKind) {
 
 export async function generateCategoryMetadata(
   params: CategoryPageProps["params"],
+  searchParams: CategoryPageProps["searchParams"],
   kind: CategoryPageKind,
 ): Promise<Metadata> {
-  const { slug } = await params;
-  try {
-    const category = await loadCategory(slug, kind);
-    const title = category.seo.title || category.name;
-    const description = category.seo.description || category.description;
-    return {
+  const [{ slug }, raw] = await Promise.all([params, searchParams]);
+  const category = await loadCategory(slug, kind);
+  const title = category.seo.title || category.name;
+  const description =
+    category.seo.description ||
+    category.description ||
+    `Explore ${category.name} gifts and personalized keepsakes from Harsh Hasthkala.`;
+  const basePath = categoryHref(category.slug, category.level);
+  const image = absolutePublicUrl(category.image?.url);
+  const indexing = catalogIndexing(basePath, raw);
+  const { canonical } = catalogCanonicalUrl(basePath, raw);
+
+  return {
+    title: title.toLowerCase().includes("harsh hasthkala")
+      ? { absolute: title }
+      : title,
+    description,
+    keywords: category.seo.keywords,
+    ...indexing,
+    openGraph: {
+      type: "website",
+      url: canonical,
       title,
       description,
-      keywords: category.seo.keywords,
-      openGraph: {
-        title,
-        description,
-        images: category.image?.url ? [category.image.url] : [],
-      },
-    };
-  } catch {
-    return { title: "Category | Harsh Hasthkala" };
-  }
+      images: image ? [{ url: image, alt: category.name }] : [],
+    },
+    twitter: {
+      card: image ? "summary_large_image" : "summary",
+      title,
+      description,
+      images: image ? [image] : undefined,
+    },
+  };
 }
 
 export async function CategoryDetailPage({
@@ -105,9 +128,15 @@ export async function CategoryDetailPage({
   const pagination = productsResponse?.data.data.pagination;
   const total = category.productCount;
   const basePath = categoryHref(category.slug, category.level);
+  const breadcrumbData = buildBreadcrumbJsonLd([
+    { name: "Home", path: "/" },
+    { name: "Categories", path: "/categories" },
+    { name: category.name, path: basePath },
+  ]);
 
   return (
     <main className="container-wrapper pb-24 sm:pb-32">
+      <JsonLd data={breadcrumbData} />
       <nav
         aria-label="Breadcrumb"
         className="text-muted-foreground pt-6 text-xs"

@@ -15,12 +15,7 @@ import {
 } from "@/services/product";
 import { ProductListTracker } from "@/components/analytics/EcommerceTrackers";
 import { productToAnalyticsItem } from "@/lib/analytics";
-
-export const metadata: Metadata = {
-  title: "All Products | Harsh Hasthkala",
-  description:
-    "Explore thoughtful, handcrafted gifts made for every story and celebration.",
-};
+import { catalogCanonicalUrl, catalogIndexing } from "@/lib/seo";
 
 type RawSearchParams = Record<string, string | string[] | undefined>;
 const PAGE_SIZE = 24;
@@ -80,6 +75,37 @@ function parseQuery(raw: RawSearchParams): {
       maxPrice: maxPrice === undefined ? "" : String(maxPrice),
     },
     sort,
+  };
+}
+
+export async function generateMetadata({
+  searchParams,
+}: {
+  searchParams: Promise<RawSearchParams>;
+}): Promise<Metadata> {
+  const raw = await searchParams;
+  const page = Math.max(1, Math.floor(positiveNumber(first(raw.page), 1) ?? 1));
+  const title = page > 1 ? `All Products – Page ${page}` : "All Products";
+  const description =
+    "Explore thoughtful, handcrafted gifts made for every story and celebration.";
+  const indexing = catalogIndexing("/products", raw);
+  const { canonical } = catalogCanonicalUrl("/products", raw);
+
+  return {
+    title,
+    description,
+    ...indexing,
+    openGraph: {
+      type: "website",
+      url: canonical,
+      title: `${title} | Harsh Hasthkala`,
+      description,
+    },
+    twitter: {
+      card: "summary",
+      title: `${title} | Harsh Hasthkala`,
+      description,
+    },
   };
 }
 

@@ -4,6 +4,7 @@ import { WishlistView } from "@/features/wishlist";
 export const metadata: Metadata = {
   title: "Wishlist",
   description: "Your saved Harsh Hasthkala pieces.",
+  robots: { index: false, follow: false },
 };
 
 export default function WishlistPage() {
