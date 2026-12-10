@@ -27,7 +27,23 @@ export type EcommerceEventName =
   | "purchase";
 
 const PURCHASE_STORAGE_KEY = "hhk.analytics.purchases.v1";
+const PENDING_PURCHASE_STORAGE_KEY = "hhk.analytics.pending_purchases.v1";
+const PENDING_PURCHASE_MAX_AGE_MS = 24 * 60 * 60_000;
+const PENDING_PURCHASE_LIMIT = 10;
 const trackedPurchases = new Set<string>();
+
+export interface PurchaseAnalyticsSnapshot {
+  orderNumber: string;
+  value: number;
+  currency: OrderResponse["pricing"]["currency"];
+  shipping: number;
+  items: AnalyticsItem[];
+  timestamp: number;
+}
+
+export function getPurchaseEventId(orderNumber: string): string {
+  return `purchase_${orderNumber}`;
+}
 
 function validPrice(value: number): number {
   return Number.isFinite(value) && value >= 0 ? value : 0;
@@ -151,17 +167,151 @@ function rememberPurchase(transactionId: string): void {
   }
 }
 
-export function trackPurchase(order: OrderResponse): void {
-  if (typeof window === "undefined" || hasTrackedPurchase(order.orderNumber))
-    return;
+function isValidPurchaseSnapshot(
+  value: unknown,
+): value is PurchaseAnalyticsSnapshot {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+  const record = value as Record<string, unknown>;
+  return (
+    typeof record.orderNumber === "string" &&
+    record.orderNumber.trim().length > 0 &&
+    typeof record.value === "number" &&
+    Number.isFinite(record.value) &&
+    record.value >= 0 &&
+    record.currency === ANALYTICS_CURRENCY &&
+    typeof record.shipping === "number" &&
+    Number.isFinite(record.shipping) &&
+    record.shipping >= 0 &&
+    Array.isArray(record.items) &&
+    typeof record.timestamp === "number" &&
+    Number.isFinite(record.timestamp) &&
+    record.timestamp > 0
+  );
+}
+
+function readPendingPurchaseMap(
+  now = Date.now(),
+): Record<string, PurchaseAnalyticsSnapshot> {
+  if (typeof window === "undefined") return {};
+  try {
+    const raw: unknown = JSON.parse(
+      window.localStorage.getItem(PENDING_PURCHASE_STORAGE_KEY) ?? "{}",
+    );
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) return {};
+    const validEntries = Object.entries(raw as Record<string, unknown>)
+      .filter(([, entry]) => {
+        if (!isValidPurchaseSnapshot(entry)) return false;
+        const age = now - entry.timestamp;
+        return age >= -5 * 60_000 && age <= PENDING_PURCHASE_MAX_AGE_MS;
+      })
+      .map(([key, entry]) => [key, entry as PurchaseAnalyticsSnapshot] as const)
+      .slice(-PENDING_PURCHASE_LIMIT);
+    return Object.fromEntries(validEntries);
+  } catch {
+    return {};
+  }
+}
+
+function writePendingPurchaseMap(
+  map: Record<string, PurchaseAnalyticsSnapshot>,
+): void {
+  if (typeof window === "undefined") return;
+  try {
+    const entries = Object.entries(map).slice(-PENDING_PURCHASE_LIMIT);
+    if (entries.length === 0) {
+      window.localStorage.removeItem(PENDING_PURCHASE_STORAGE_KEY);
+      return;
+    }
+    window.localStorage.setItem(
+      PENDING_PURCHASE_STORAGE_KEY,
+      JSON.stringify(Object.fromEntries(entries)),
+    );
+  } catch {
+    // Analytics storage failures must never interrupt checkout or payment handoff.
+  }
+}
+
+/** Builds a PII-free purchase analytics snapshot from an OrderResponse. */
+export function orderToPurchaseSnapshot(
+  order: OrderResponse,
+  timestamp = Date.now(),
+): PurchaseAnalyticsSnapshot {
+  return {
+    orderNumber: order.orderNumber,
+    value: validPrice(order.pricing.grandTotal),
+    currency: order.pricing.currency,
+    shipping: validPrice(order.pricing.shippingFee),
+    items: order.items.map(orderItemToAnalyticsItem),
+    timestamp,
+  };
+}
+
+export function savePendingPurchase(
+  order: OrderResponse,
+  timestamp = Date.now(),
+): void {
+  if (typeof window === "undefined" || !order.orderNumber) return;
+  const map = readPendingPurchaseMap(timestamp);
+  delete map[order.orderNumber];
+  map[order.orderNumber] = orderToPurchaseSnapshot(order, timestamp);
+  writePendingPurchaseMap(map);
+}
+
+export function readPendingPurchase(
+  orderNumber: string,
+  now = Date.now(),
+): PurchaseAnalyticsSnapshot | null {
+  if (!orderNumber) return null;
+  const map = readPendingPurchaseMap(now);
+  return map[orderNumber] ?? null;
+}
+
+export function clearPendingPurchase(
+  orderNumber: string,
+  now = Date.now(),
+): void {
+  if (typeof window === "undefined" || !orderNumber) return;
+  const map = readPendingPurchaseMap(now);
+  delete map[orderNumber];
+  writePendingPurchaseMap(map);
+}
+
+export function trackPurchaseSnapshot(
+  snapshot: PurchaseAnalyticsSnapshot,
+): boolean {
+  if (
+    typeof window === "undefined" ||
+    !snapshot.orderNumber ||
+    hasTrackedPurchase(snapshot.orderNumber)
+  ) {
+    return false;
+  }
 
   // Mark first so an immediate idempotent retry cannot emit a second conversion.
-  rememberPurchase(order.orderNumber);
+  rememberPurchase(snapshot.orderNumber);
   trackEcommerceEvent("purchase", {
-    transaction_id: order.orderNumber,
-    value: order.pricing.grandTotal,
-    currency: order.pricing.currency,
-    shipping: order.pricing.shippingFee,
-    items: order.items.map(orderItemToAnalyticsItem),
+    event_id: getPurchaseEventId(snapshot.orderNumber),
+    transaction_id: snapshot.orderNumber,
+    value: validPrice(snapshot.value),
+    currency: snapshot.currency,
+    shipping: validPrice(snapshot.shipping),
+    items: snapshot.items,
   });
+  return true;
+}
+
+export function trackPendingPurchase(
+  orderNumber: string,
+  now = Date.now(),
+): boolean {
+  if (typeof window === "undefined" || !orderNumber) return false;
+  const snapshot = readPendingPurchase(orderNumber, now);
+  clearPendingPurchase(orderNumber, now);
+  if (!snapshot) return false;
+  return trackPurchaseSnapshot(snapshot);
+}
+
+export function trackPurchase(order: OrderResponse): void {
+  if (typeof window === "undefined") return;
+  trackPurchaseSnapshot(orderToPurchaseSnapshot(order));
 }

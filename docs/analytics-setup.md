@@ -2,7 +2,7 @@
 
 ## Architecture
 
-The storefront has one analytics entry point:
+The storefront has one vendor loader:
 
 ```text
 Next.js App Router -> window.dataLayer -> Google Tag Manager
@@ -33,10 +33,12 @@ NEXT_PUBLIC_META_PIXEL_ID=577290228444948
 ```
 
 Replace `G-XXXXXXXXXX` with the production GA4 web-stream measurement ID.
-Only `NEXT_PUBLIC_GTM_ID` is consumed by the storefront because GTM is the
-single loader. The remaining values document the identifiers that must be
-used in the GTM workspace; they are public IDs, not secrets. If the GTM ID is
-absent, the application continues to work and simply does not load GTM.
+`NEXT_PUBLIC_GTM_ID` loads the container. `NEXT_PUBLIC_META_PIXEL_ID` is read
+by client code to build Meta-only `meta_pixel_event` data-layer messages. It
+must be the public numeric ID of the existing Pixel; leave it unset to disable
+these messages. The GA4 and Google Ads IDs are documented for GTM and are not
+read by the storefront. If the GTM ID is absent, the application continues to
+work but no vendor tags load.
 
 ## Data Layer contract
 
@@ -91,8 +93,9 @@ Create these Data Layer Variables (Data Layer Version 2):
 | `DLV - page_title`               | `page_title`               |
 | `DLV - search_term`              | `search_term`              |
 
-Also create Constant variables for the deployed GA4 measurement ID, Google
-Ads conversion ID `AW-11530431180`, and Meta Pixel ID `577290228444948`.
+Also create Constant variables for the deployed GA4 measurement ID and Google
+Ads conversion ID `AW-11530431180`. The Meta Pixel ID comes from the public
+environment variable in each `meta_pixel_event`, not a second GTM constant.
 
 ### Triggers
 
@@ -148,43 +151,54 @@ tag fires.
 
 #### Meta Pixel
 
-Use the official Meta Pixel GTM template when available, or one base Custom
-HTML tag. Initialize pixel `577290228444948` exactly once on
-**Initialization - All Pages**. The base tag should initialize `fbq` but must
-not send an automatic PageView. Add a Meta PageView tag triggered by the
-custom `page_view` event so App Router navigations are measured without an
-initial duplicate.
+First inspect the **published** GTM container, host templates, and any other
+injection tool for Meta Pixel tags. Reuse the existing Pixel setup. Do not add
+a second base tag or keep existing Meta tags on the original `page_view`,
+`view_item`, `search`, `add_to_cart`, `begin_checkout`, or `purchase` triggers
+when switching them to the Meta-only trigger below. A GTM container export or
+Preview is needed to establish what is currently published; the repository
+cannot prove that a Meta tag is live.
 
-Do not keep another Meta Pixel integration in a host template, CMS field, or
-application component.
+Create Data Layer Version 2 variables `meta_pixel_id`, `meta_event_name`,
+`meta_event_params`, and `meta_event_id`. Set the existing Meta event tag to
+fire on **Custom Event: `meta_pixel_event`** and map these four variables to
+Pixel ID, standard event name, parameters, and optional event ID. Initialize
+the same Pixel once before that tag fires, using GTM tag sequencing if needed.
+The first `meta_pixel_event` is the initial `PageView`, so a base tag must not
+also send PageView. The event tag must fire once per data-layer event, including
+subsequent App Router navigation, and must not enable automatic page-view
+tracking. Keep Google tags on their current triggers.
 
-#### Meta Purchase
+The storefront produces only these Meta parameters: `content_type`,
+`content_ids`, `contents` (product IDs and quantities), `value`, and `currency`.
+It intentionally excludes search text, customer details, and checkout form
+fields. `Purchase` additionally carries the deterministic `meta_event_id`
+(`purchase_<order number>`) from the existing guarded lifecycle. Use this ID
+as the Meta event ID, not the order number. No Conversions API tag is included.
 
-Create a Meta Purchase tag on the `purchase` custom-event trigger and map:
+| Meta event | Storefront source | Status |
+| --- | --- | --- |
+| PageView | `page_view` on initial load and App Router navigation | Emitted |
+| ViewContent | `view_item` on product detail | Emitted |
+| Search | `search` on results view | Suppressed while the URL contains `?q=`; no safe Pixel URL override is established |
+| AddToCart | `add_to_cart` after cart update | Emitted |
+| InitiateCheckout | `begin_checkout` when checkout opens | Emitted |
+| AddPaymentInfo | `add_payment_info` | Mapping ready; no isolated payment-info completion hook exists |
+| Lead | `generate_lead` | Mapping ready; no completed lead form exists |
+| CompleteRegistration | `sign_up` | Mapping ready; phone OTP is sign-in, not confirmed account creation |
+| Purchase | `purchase` from the guarded COD or confirmed PhonePe flow | Emitted |
 
-- `value` -> `{{DLV - ecommerce.value}}`
-- `currency` -> `{{DLV - ecommerce.currency}}`
-- event ID -> `{{DLV - ecommerce.transaction_id}}`
-
-When using Custom HTML after the base pixel has initialized, the equivalent
-call is:
-
-```html
-<script>
-  fbq(
-    "track",
-    "Purchase",
-    {
-      value: {{DLV - ecommerce.value}},
-      currency: "{{DLV - ecommerce.currency}}",
-    },
-    { eventID: "{{DLV - ecommerce.transaction_id}}" },
-  );
-</script>
-```
-
-Use the same transaction ID as the `event_id` if Meta Conversions API is added
-later, allowing browser/server deduplication.
+Do not fire the three unsupported events from a click, page view, payment
+selection, or sign-in merely to populate Events Manager. Add them only when a
+corresponding confirmed action exists. Meta Pixel requests may include the
+browser's current page URL even when these event parameters omit it. The
+bridge therefore suppresses Meta messages on URLs with query strings or
+hashes, on `/payment` and `/auth` routes, and when the document referrer has
+a query string. This keeps the current search flow out of Meta until a URL-safe
+Search implementation is possible. Before publishing the Meta tag, inspect
+network requests for unsafe URLs. Disable Pixel automatic SPA history
+tracking, automatic advanced matching, and automatic event detection, which
+bypass this explicit data-layer contract.
 
 ## Validation after deployment
 
@@ -198,8 +212,23 @@ later, allowing browser/server deduplication.
 5. In GA4 DebugView, verify item arrays and INR values.
 6. In Google Ads Tag Diagnostics, verify the conversion ID, label, value,
    currency, and transaction ID.
-7. In Meta Pixel Helper/Test Events, verify one Pixel initialization, SPA
-   PageViews, and one Purchase.
-8. Confirm the browser console has no CSP violations. The application policy
+7. In Meta Events Manager, select the same dataset/Pixel ID as
+   `NEXT_PUBLIC_META_PIXEL_ID`, open **Test Events**, enter the storefront URL,
+   and open the test browser session. With GTM Preview open, confirm exactly
+   one Meta initialization and one PageView on first load. Navigate with an
+   internal link and confirm one more PageView. View a product, add it
+   to cart, and open checkout; check the expected standard names and INR,
+   product IDs, quantity, and value. Inspect each Pixel request in browser
+   Network tools for names, contact fields, tokens, and unsafe URLs.
+8. For COD, create one successful test order and confirm exactly one Purchase
+   with `eventID=purchase_<order number>`. Retry or reload and confirm no
+   second Purchase. For UPI and Partial COD, confirm no Purchase on pending,
+   failed, expired, or refunded status, and one Purchase only after confirmed
+   PhonePe completion. Check the same ID in GTM Preview and Test Events.
+9. In **Overview** and **Diagnostics**, check that the Pixel receives events
+   without duplicate PageView/Purchase warnings. Test Events is for immediate
+   validation; allow normal processing time for Overview. Do not publish the
+   GTM changes until the duplicate and URL checks pass.
+10. Confirm the browser console has no CSP violations. The application policy
    explicitly permits GTM, Google Analytics/Ads, Meta, and the existing
    Firebase reCAPTCHA/auth connections without using a wildcard script source.

@@ -14,6 +14,7 @@ import { clearCart } from "@/features/cart";
 import { clearCheckoutDiscount } from "@/features/checkout/checkout-discount.storage";
 import { clearCheckoutDraft } from "@/features/checkout/store/checkout-slice";
 import { useAppDispatch } from "@/hooks";
+import { clearPendingPurchase, trackPendingPurchase } from "@/lib/analytics";
 import { productCurrency as money } from "@/lib/product";
 import { env } from "@/config";
 import { orderAccessTokenStorage } from "@/services/order";
@@ -88,6 +89,7 @@ export function PaymentStatusPage() {
   const clearAbandonedRecovery = useCallback(
     (paymentRecovery: PaymentRecoveryState) => {
       clearPaymentRecovery();
+      clearPendingPurchase(paymentRecovery.orderNumber);
       orderAccessTokenStorage.clear(paymentRecovery.guestToken);
       dispatch(clearPayment());
     },
@@ -138,6 +140,11 @@ export function PaymentStatusPage() {
           setNotice("");
 
           if (response.state === "COMPLETED") {
+            if (response.paymentStatus !== "refunded") {
+              trackPendingPurchase(paymentRecovery.orderNumber);
+            } else {
+              clearPendingPurchase(paymentRecovery.orderNumber);
+            }
             setMode("completed");
             clearPaymentRecovery();
             dispatch(clearCart());
