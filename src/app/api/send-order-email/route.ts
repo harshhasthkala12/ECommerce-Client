@@ -156,15 +156,20 @@ async function sendCustomerMail(
   console.log("Customer email sent");
 }
 
-async function sendAdminMail(customer: NormalizedCustomer): Promise<void> {
+
+async function sendAdminMail(
+  customer: NormalizedCustomer,
+  order: OrderResponse
+): Promise<void> {
   await getEmailTransporter().sendMail({
     from: getEmailSender(),
     to: getAdminAccount(),
     subject: ADMIN_EMAIL_SUBJECT,
-    text: createAdminEmailText(customer),
+    text: createAdminEmailText(order, customer),
   });
   console.log("Admin email sent");
 }
+
 
 export async function POST(request: Request) {
   const expectedSecret = getEmailTriggerSecret();
@@ -233,7 +238,7 @@ export async function POST(request: Request) {
 
   const results = await Promise.allSettled([
     sendCustomerMail(order, normalizedCustomer),
-    sendAdminMail(normalizedCustomer),
+    sendAdminMail(normalizedCustomer, order),
   ]);
 
   results.forEach((result, index) => {
