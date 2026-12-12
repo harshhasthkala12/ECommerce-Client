@@ -31,11 +31,11 @@ const connectSources = [
   "https://www.facebook.com",
   "https://graph.facebook.com",
   "https://api.iconify.design",
-  "https://api.simplesvg.com"
+  "https://api.simplesvg.com",
 ];
 const contentSecurityPolicy = [
   "default-src 'self'",
-  `script-src 'self' 'unsafe-inline' ${developmentSources[0] ?? ""} https://www.googletagmanager.com https://www.googleadservices.com https://googleads.g.doubleclick.net https://connect.facebook.net https://www.google.com https://www.gstatic.com`,
+  `script-src 'self' 'unsafe-inline' ${developmentSources[0] ?? ""} https://www.googletagmanager.com https://www.googleadservices.com https://googleads.g.doubleclick.net https://connect.facebook.net https://apis.google.com https://www.google.com https://www.gstatic.com`,
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob: http: https:",
   "font-src 'self' data:",

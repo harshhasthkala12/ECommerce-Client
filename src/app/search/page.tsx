@@ -57,7 +57,7 @@ export default async function SearchPage({
             products={products}
             clearHref={`/search?q=${encodeURIComponent(q)}`}
             itemListId="search_results"
-            itemListName={`Search results: ${q}`}
+            itemListName="Search results"
           />
           {pagination ? (
             <CatalogPagination

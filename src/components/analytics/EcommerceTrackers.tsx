@@ -55,7 +55,8 @@ export function SearchTracker({ searchTerm }: { searchTerm: string }) {
   useEffect(() => {
     if (!searchTerm || lastSearch.current === searchTerm) return;
     lastSearch.current = searchTerm;
-    pushEvent({ event: "search", search_term: searchTerm });
+    // Free-text search can contain names, email addresses, phone numbers or OTPs.
+    pushEvent({ event: "search" });
   }, [searchTerm]);
 
   return null;
