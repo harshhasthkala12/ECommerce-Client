@@ -287,16 +287,23 @@ export function trackPurchaseSnapshot(
     return false;
   }
 
-  // Mark first so an immediate idempotent retry cannot emit a second conversion.
+  // Reserve synchronously against re-entrant calls, but persist the marker
+  // only after the data-layer push succeeds. This is queueing, not delivery.
+  trackedPurchases.add(snapshot.orderNumber);
+  try {
+    trackEcommerceEvent("purchase", {
+      event_id: getPurchaseEventId(snapshot.orderNumber),
+      transaction_id: snapshot.orderNumber,
+      value: validPrice(snapshot.value),
+      currency: snapshot.currency,
+      shipping: validPrice(snapshot.shipping),
+      items: snapshot.items,
+    });
+  } catch {
+    trackedPurchases.delete(snapshot.orderNumber);
+    return false;
+  }
   rememberPurchase(snapshot.orderNumber);
-  trackEcommerceEvent("purchase", {
-    event_id: getPurchaseEventId(snapshot.orderNumber),
-    transaction_id: snapshot.orderNumber,
-    value: validPrice(snapshot.value),
-    currency: snapshot.currency,
-    shipping: validPrice(snapshot.shipping),
-    items: snapshot.items,
-  });
   return true;
 }
 
@@ -306,9 +313,11 @@ export function trackPendingPurchase(
 ): boolean {
   if (typeof window === "undefined" || !orderNumber) return false;
   const snapshot = readPendingPurchase(orderNumber, now);
-  clearPendingPurchase(orderNumber, now);
   if (!snapshot) return false;
-  return trackPurchaseSnapshot(snapshot);
+  const queued = trackPurchaseSnapshot(snapshot);
+  if (queued || hasTrackedPurchase(orderNumber))
+    clearPendingPurchase(orderNumber, now);
+  return queued;
 }
 
 export function trackPurchase(order: OrderResponse): void {

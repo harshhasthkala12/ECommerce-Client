@@ -24,19 +24,14 @@ const META_EVENT_NAMES: Record<string, string> = {
 function metaEventFor(event: DataLayerEvent): DataLayerEvent | null {
   if (!META_PIXEL_ID || !/^\d+$/.test(META_PIXEL_ID) || !event.event)
     return null;
-  // The Pixel also sends the browser URL. Query strings and payment return
-  // routes can contain user input or tokens even when event data is clean.
-  if (
-    window.location?.search ||
-    window.location?.hash ||
-    /^\/(?:payment|auth)(?:\/|$)/.test(window.location?.pathname ?? "") ||
-    (typeof document !== "undefined" &&
-      document.referrer &&
-      new URL(document.referrer).search)
-  )
-    return null;
   const name = META_EVENT_NAMES[event.event];
   if (!name) return null;
+
+  // Only an origin is safe across payment return URLs, searches and ad links.
+  // GTM must use this value for any URL it sends; the standard browser Pixel
+  // may still collect document.location independently of event parameters.
+  const origin = window.location?.origin;
+  if (!origin || !/^https?:\/\//.test(origin)) return null;
 
   const ecommerce = event.ecommerce;
   const data =
@@ -72,6 +67,7 @@ function metaEventFor(event: DataLayerEvent): DataLayerEvent | null {
     meta_pixel_id: META_PIXEL_ID,
     meta_event_name: name,
     meta_event_params: parameters,
+    meta_page_url: `${origin}/`,
     ...(name === "Purchase" && typeof data.event_id === "string"
       ? { meta_event_id: data.event_id }
       : {}),

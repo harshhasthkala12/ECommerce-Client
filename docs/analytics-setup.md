@@ -29,7 +29,7 @@ Configure these public identifiers in every deployed environment:
 NEXT_PUBLIC_GTM_ID=GTM-T2L93XTX
 NEXT_PUBLIC_GA4_ID=G-XXXXXXXXXX
 NEXT_PUBLIC_GOOGLE_ADS_ID=AW-11530431180
-NEXT_PUBLIC_META_PIXEL_ID=577290228444948
+NEXT_PUBLIC_META_PIXEL_ID=206264725775944
 ```
 
 Replace `G-XXXXXXXXXX` with the production GA4 web-stream measurement ID.
@@ -58,7 +58,7 @@ Implemented events:
 | `add_to_cart`      | An item is added or its cart quantity is incremented                               | `currency`, `value`, `items`                               |
 | `remove_from_cart` | A line is removed, decremented, or the cart is cleared                             | `currency`, `value`, `items`                               |
 | `begin_checkout`   | The checkout modal opens with at least one item                                    | `currency`, `value`, complete `items`                      |
-| `purchase`         | The Order API returns a successful order creation response                         | `transaction_id`, `value`, `currency`, `shipping`, `items` |
+| `purchase`         | COD after order creation, or PhonePe after backend completion                       | `transaction_id`, `event_id`, `value`, `currency`, `shipping`, `items` |
 
 `item_id` uses the selected SKU where one exists. `item_variant` also contains
 that SKU. Purchase items come from the backend order response rather than from
@@ -66,9 +66,10 @@ untrusted cart totals. The current Order API does not return a tax field, so
 `tax` is omitted. `shipping` is populated from `pricing.shippingFee`.
 
 Purchase IDs are retained in a small, bounded local list (last 50 order
-numbers) and an in-memory set. An idempotent order retry therefore cannot send
-the same browser-side conversion twice. GA4 should also deduplicate on
-`transaction_id`.
+numbers) and an in-memory set after a successful data-layer enqueue. A pending
+PhonePe snapshot is cleared after enqueue; a failed enqueue leaves it available
+for retry. This is local duplicate protection, not proof of Meta delivery or
+exactly-once counting. GA4 should also deduplicate on `transaction_id`.
 
 ## Required GTM configuration
 
@@ -160,9 +161,9 @@ Preview is needed to establish what is currently published; the repository
 cannot prove that a Meta tag is live.
 
 Create Data Layer Version 2 variables `meta_pixel_id`, `meta_event_name`,
-`meta_event_params`, and `meta_event_id`. Set the existing Meta event tag to
-fire on **Custom Event: `meta_pixel_event`** and map these four variables to
-Pixel ID, standard event name, parameters, and optional event ID. Initialize
+`meta_event_params`, `meta_event_id`, and `meta_page_url`. Set the existing
+Meta event tag to fire on **Custom Event: `meta_pixel_event`** and map the first
+four variables to Pixel ID, standard event name, parameters, and optional event ID. Initialize
 the same Pixel once before that tag fires, using GTM tag sequencing if needed.
 The first `meta_pixel_event` is the initial `PageView`, so a base tag must not
 also send PageView. The event tag must fire once per data-layer event, including
@@ -174,13 +175,15 @@ The storefront produces only these Meta parameters: `content_type`,
 It intentionally excludes search text, customer details, and checkout form
 fields. `Purchase` additionally carries the deterministic `meta_event_id`
 (`purchase_<order number>`) from the existing guarded lifecycle. Use this ID
-as the Meta event ID, not the order number. No Conversions API tag is included.
+as the Meta event ID, not the order number. `meta_page_url` contains only the
+site origin and a trailing slash; it never contains a path, query, fragment,
+or referrer. No Conversions API tag is included.
 
 | Meta event | Storefront source | Status |
 | --- | --- | --- |
 | PageView | `page_view` on initial load and App Router navigation | Emitted |
 | ViewContent | `view_item` on product detail | Emitted |
-| Search | `search` on results view | Suppressed while the URL contains `?q=`; no safe Pixel URL override is established |
+| Search | `search` on results view | Bridge emitted without the search term; safe browser URL handling still requires GTM verification |
 | AddToCart | `add_to_cart` after cart update | Emitted |
 | InitiateCheckout | `begin_checkout` when checkout opens | Emitted |
 | AddPaymentInfo | `add_payment_info` | Mapping ready; no isolated payment-info completion hook exists |
@@ -190,15 +193,22 @@ as the Meta event ID, not the order number. No Conversions API tag is included.
 
 Do not fire the three unsupported events from a click, page view, payment
 selection, or sign-in merely to populate Events Manager. Add them only when a
-corresponding confirmed action exists. Meta Pixel requests may include the
-browser's current page URL even when these event parameters omit it. The
-bridge therefore suppresses Meta messages on URLs with query strings or
-hashes, on `/payment` and `/auth` routes, and when the document referrer has
-a query string. This keeps the current search flow out of Meta until a URL-safe
-Search implementation is possible. Before publishing the Meta tag, inspect
-network requests for unsafe URLs. Disable Pixel automatic SPA history
-tracking, automatic advanced matching, and automatic event detection, which
-bypass this explicit data-layer contract.
+corresponding confirmed action exists. The client now bridges events on payment
+and query URLs, including confirmed PhonePe Purchase. It allowlists Meta event
+parameters and supplies the origin-only `meta_page_url`; it never copies
+`page_location`, `search_term`, the query, fragment, or referrer into the Meta
+message. Standard browser Pixel tags can still collect `document.location`
+and `document.referrer` independently, so **this client change alone does not
+establish URL privacy or Meta delivery**. Do not treat `meta_page_url` as an
+automatic override of the Pixel's page URL. Inspect the published GTM tag and
+actual `facebook.com/tr` request `dl` and referrer fields before publishing.
+The existing tag must use a verified transport that honors a safe URL or have
+another verified URL-redaction mechanism; if it always sends the live document
+URL, it cannot safely fire on sensitive query/payment URLs. Keep attribution
+cookies only where the chosen transport handles them safely. Disable Pixel
+automatic SPA history tracking, automatic advanced matching, and automatic
+event detection, which bypass this explicit data-layer contract. The published
+GTM workspace and Meta request behavior remain externally unverified.
 
 ## Validation after deployment
 

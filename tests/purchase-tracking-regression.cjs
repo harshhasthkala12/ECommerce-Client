@@ -8,6 +8,26 @@ const ts = require("typescript");
 const { test } = require("node:test");
 
 const root = path.resolve(__dirname, "..");
+process.env.NEXT_PUBLIC_META_PIXEL_ID = "206264725775944";
+
+function browser(storage, pathname = "/") {
+  return {
+    localStorage: storage.localStorage,
+    dataLayer: [],
+    location: {
+      origin: "https://harshhasthkala.com",
+      pathname,
+      search: pathname === "/payment/status" ? "?orderNumber=ORD-1&token=private" : "",
+      hash: "",
+    },
+  };
+}
+
+function metaPurchases(win) {
+  return win.dataLayer.filter(
+    (entry) => entry.event === "meta_pixel_event" && entry.meta_event_name === "Purchase",
+  );
+}
 
 function createStorage() {
   const values = new Map();
@@ -120,7 +140,7 @@ function makeOrder(orderNumber = "ORD-20261210-ABCDEF123456") {
 
 test("COD trackPurchase emits deterministic event_id once across retries and page reloads", () => {
   const storage = createStorage();
-  const win1 = { localStorage: storage.localStorage, dataLayer: [] };
+  const win1 = browser(storage);
   const analytics1 = loadAnalytics(win1);
   const order = makeOrder("ORD-20261210-COD111111111");
 
@@ -129,6 +149,8 @@ test("COD trackPurchase emits deterministic event_id once across retries and pag
 
   const purchases1 = win1.dataLayer.filter((e) => e.event === "purchase");
   assert.equal(purchases1.length, 1);
+  assert.equal(metaPurchases(win1).length, 1);
+  assert.equal(metaPurchases(win1)[0].meta_event_id, "purchase_ORD-20261210-COD111111111");
   assert.deepEqual(purchases1[0].ecommerce, {
     event_id: "purchase_ORD-20261210-COD111111111",
     transaction_id: "ORD-20261210-COD111111111",
@@ -147,19 +169,20 @@ test("COD trackPurchase emits deterministic event_id once across retries and pag
   });
 
   // Simulate full browser reload with fresh module + dataLayer
-  const win2 = { localStorage: storage.localStorage, dataLayer: [] };
+  const win2 = browser(storage);
   const analytics2 = loadAnalytics(win2);
   analytics2.trackPurchase(order);
   assert.equal(
     win2.dataLayer.filter((e) => e.event === "purchase").length,
     0,
   );
+  assert.equal(metaPurchases(win2).length, 0);
   delete global.window;
 });
 
 test("savePendingPurchase stores zero customer PII and fires Purchase only on completion", () => {
   const storage = createStorage();
-  const win = { localStorage: storage.localStorage, dataLayer: [] };
+  const win = browser(storage, "/payment/status");
   const analytics = loadAnalytics(win);
   const order = makeOrder("ORD-20261210-UPI222222222");
 
@@ -187,6 +210,19 @@ test("savePendingPurchase stores zero customer PII and fires Purchase only on co
   assert.equal(fired, true);
   const purchases = win.dataLayer.filter((e) => e.event === "purchase");
   assert.equal(purchases.length, 1);
+  const meta = metaPurchases(win);
+  assert.equal(meta.length, 1);
+  assert.equal(meta[0].meta_pixel_id, "206264725775944");
+  assert.equal(meta[0].meta_event_id, "purchase_ORD-20261210-UPI222222222");
+  assert.equal(meta[0].meta_page_url, "https://harshhasthkala.com/");
+  assert.deepEqual(meta[0].meta_event_params, {
+    content_type: "product",
+    content_ids: ["FRAME-A4-BLK"],
+    contents: [{ id: "FRAME-A4-BLK", quantity: 2 }],
+    value: 1100,
+    currency: "INR",
+  });
+  assert.doesNotMatch(JSON.stringify(meta), /Priya|priya@|9876543210|MG Road|private|orderNumber|Happy Anniversary/);
   assert.equal(
     purchases[0].ecommerce.event_id,
     "purchase_ORD-20261210-UPI222222222",
@@ -201,7 +237,7 @@ test("savePendingPurchase stores zero customer PII and fires Purchase only on co
   );
 
   // Refresh /payment/status after completion must not emit a duplicate Purchase
-  const winReload = { localStorage: storage.localStorage, dataLayer: [] };
+  const winReload = browser(storage, "/payment/status");
   const analyticsReload = loadAnalytics(winReload);
   assert.equal(
     analyticsReload.trackPendingPurchase(order.orderNumber, 1700000010000),
@@ -211,16 +247,21 @@ test("savePendingPurchase stores zero customer PII and fires Purchase only on co
     winReload.dataLayer.filter((e) => e.event === "purchase").length,
     0,
   );
+  assert.equal(metaPurchases(winReload).length, 0);
   delete global.window;
 });
 
-test("clearPendingPurchase prevents Purchase on expired, stale, or refunded outcomes", () => {
+test("pending, failed, expired, stale, and refunded outcomes do not create Meta Purchase", () => {
   const storage = createStorage();
-  const win = { localStorage: storage.localStorage, dataLayer: [] };
+  const win = browser(storage, "/payment/status");
   const analytics = loadAnalytics(win);
   const order = makeOrder("ORD-20261210-EXP333333333");
 
   analytics.savePendingPurchase(order, 1700000000000);
+  // Pending and failed attempts retain a snapshot for a later successful retry.
+  assert.equal(metaPurchases(win).length, 0);
+  assert.equal(win.dataLayer.length, 0);
+  assert.ok(analytics.readPendingPurchase(order.orderNumber, 1700000005000));
   analytics.clearPendingPurchase(order.orderNumber);
 
   assert.equal(
@@ -228,6 +269,7 @@ test("clearPendingPurchase prevents Purchase on expired, stale, or refunded outc
     false,
   );
   assert.equal(win.dataLayer.length, 0);
+  assert.equal(metaPurchases(win).length, 0);
 
   // Stale entry (> 24h) is ignored without emitting
   analytics.savePendingPurchase(order, 1700000000000);
@@ -239,6 +281,30 @@ test("clearPendingPurchase prevents Purchase on expired, stale, or refunded outc
     false,
   );
   assert.equal(win.dataLayer.length, 0);
+  assert.equal(metaPurchases(win).length, 0);
+  delete global.window;
+});
+
+test("failed data-layer enqueue retains pending Purchase for retry", () => {
+  const storage = createStorage();
+  const win = browser(storage, "/payment/status");
+  const analytics = loadAnalytics(win);
+  const order = makeOrder("ORD-20261210-RETRY44444444");
+  analytics.savePendingPurchase(order, 1700000000000);
+  let failOnce = true;
+  win.dataLayer.push = function (...entries) {
+    if (failOnce && entries.some((entry) => entry.event === "meta_pixel_event")) {
+      failOnce = false;
+      throw new Error("simulated data-layer failure");
+    }
+    return Array.prototype.push.apply(this, entries);
+  };
+  assert.equal(analytics.trackPendingPurchase(order.orderNumber, 1700000005000), false);
+  assert.ok(analytics.readPendingPurchase(order.orderNumber, 1700000005000));
+  assert.equal(metaPurchases(win).length, 0);
+  assert.equal(analytics.trackPendingPurchase(order.orderNumber, 1700000006000), true);
+  assert.equal(metaPurchases(win).length, 1);
+  assert.equal(analytics.readPendingPurchase(order.orderNumber, 1700000006000), null);
   delete global.window;
 });
 
