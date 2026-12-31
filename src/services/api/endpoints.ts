@@ -9,6 +9,12 @@ export const ENDPOINTS = {
   NEW_ARRIVALS: "/products/new-arrivals",
   RELATED_PRODUCTS: (productId: string) =>
     `/products/related/${encodePathSegment(productId)}` as const,
+  REVIEWS: "/reviews",
+  PRODUCT_REVIEWS: (productId: string) =>
+    `/reviews/product/${encodePathSegment(productId)}` as const,
+  MY_REVIEWS: "/reviews/me",
+  REVIEW: (reviewId: string) =>
+    `/reviews/${encodePathSegment(reviewId)}` as const,
 
   BLOGS: "/blogs",
   BLOG_BY_SLUG: (slug: string) => `/blogs/${encodePathSegment(slug)}` as const,

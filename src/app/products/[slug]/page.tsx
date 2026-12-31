@@ -12,6 +12,7 @@ import {
   RelatedProductsSkeleton,
   TrustBadges,
 } from "@/components/product";
+import { ProductReviews } from "@/components/product/Reviews/ProductReviews";
 import { getProduct } from "./product-data";
 import { JsonLd } from "@/components/seo";
 import {
@@ -103,6 +104,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
           <DeliveryInfo />
         </div>
         <Description description={product.longDescription} />
+        <ProductReviews productId={product._id} rating={product.rating} />
         <Customization
           customization={product.customization}
           attributes={product.attributes}
