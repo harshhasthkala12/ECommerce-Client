@@ -78,8 +78,8 @@ const product = (extra = {}) => ({
   pricing: 999,
   seo: { keywords: ["photo frame"] },
   tags: ["personalized"],
-  ratings: { average: 0, distribution: {} },
-  reviewCount: 0,
+  rating: 0,
+  review_id: [],
   isAvailable: true,
   isFeatured: false,
   createdAt: "2026-01-01T00:00:00Z",
@@ -146,31 +146,11 @@ test("out-of-stock products map every offer to Schema.org OutOfStock", () => {
   );
 });
 
-test("ratings require a consistent genuine aggregate and reviews are never invented", () => {
+test("a scalar rating does not invent an approved review count", () => {
   const { buildProductJsonLd } = loader()("@/lib/seo");
-  const missing = buildProductJsonLd(
-    product({ ratings: { average: 4.8, distribution: {} }, reviewCount: 12 }),
-  );
-  assert.equal(missing.aggregateRating, undefined);
-  assert.equal(missing.review, undefined);
-
-  const genuine = buildProductJsonLd(
-    product({
-      ratings: {
-        average: 4.5,
-        distribution: { "5": 8, "4": 2, "3": 0, "2": 0, "1": 0 },
-      },
-      reviewCount: 10,
-    }),
-  );
-  assert.deepEqual(genuine.aggregateRating, {
-    "@type": "AggregateRating",
-    ratingValue: 4.5,
-    bestRating: 5,
-    worstRating: 1,
-    reviewCount: 10,
-  });
-  assert.equal(genuine.review, undefined);
+  const data = buildProductJsonLd(product({ rating: 4.5, review_id: ["pending"] }));
+  assert.equal(data.aggregateRating, undefined);
+  assert.equal(data.review, undefined);
 });
 
 test("invalid product and price data does not produce misleading Product markup", () => {

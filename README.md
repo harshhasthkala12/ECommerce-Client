@@ -395,8 +395,8 @@ customization
 pricing
 seo
 tags
-ratings
-reviewCount
+rating
+review_id
 isAvailable
 isFeatured
 createdAt

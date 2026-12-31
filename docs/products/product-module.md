@@ -160,8 +160,8 @@ export interface Product {
   pricing: number;
   seo: ProductSeo;
   tags: string[];
-  ratings: ProductRating;
-  reviewCount: number;
+  rating: number;
+  review_id: string[];
   isAvailable: boolean;
   isFeatured: boolean;
   createdAt: string;
@@ -185,8 +185,8 @@ export interface Product {
 | `pricing`          | `number`               |   Yes    | Base price and fallback when no selected variant provides a price.                                               |
 | `seo`              | `ProductSeo`           |   Yes    | Optional SEO values contained in a required object.                                                              |
 | `tags`             | `string[]`             |   Yes    | Display tags and metadata-keyword fallback.                                                                      |
-| `ratings`          | `ProductRating`        |   Yes    | Aggregate rating data.                                                                                           |
-| `reviewCount`      | `number`               |   Yes    | Review count rendered with the average.                                                                          |
+| `rating`           | `number`               |   Yes    | Average of approved reviews.                                                                                     |
+| `review_id`        | `string[]`             |   Yes    | Review IDs, including pending and rejected reviews.                                                              |
 | `isAvailable`      | `boolean`              |   Yes    | Product-level purchase gate and unavailable indicator.                                                           |
 | `isFeatured`       | `boolean`              |   Yes    | Featured designation from the canonical response. Featured shelves are fetched through their dedicated endpoint. |
 | `createdAt`        | `string`               |   Yes    | Server timestamp string.                                                                                         |
@@ -286,16 +286,9 @@ interface ProductSeo {
 
 The object is required on Product; `keywords` is a required array and the other members are optional. Title falls back to `product.name`, description to `product.shortDescription`, and keywords to `product.tags` when the keywords array is empty. `canonicalUrl` creates a canonical alternate only when present.
 
-### ProductRating
+### Product rating
 
-```ts
-interface ProductRating {
-  average: number;
-  distribution: Record<string, number>;
-}
-```
-
-`average` and `distribution` are required. The current UI displays `average` (one decimal place) and `reviewCount`. It does not render the distribution, but retaining the complete canonical aggregate allows future rating-detail UI without changing the contract.
+The UI displays the scalar `rating` to one decimal place. A review count must come from actual review records, not the Product document.
 
 ## 5. API integration
 

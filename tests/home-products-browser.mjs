@@ -66,7 +66,8 @@ const fixture = {
     { sku: "BASE-PRICE", name: "Base price", attributes: {}, isActive: true },
   ],
   pricing: 123,
-  ratings: { average: 4.5, distribution: {} },
+  rating: 4.5,
+  review_id: [],
 };
 async function fulfill(requestId, path) {
   const failed = mode === "error" && path === failedPath && !recovered;

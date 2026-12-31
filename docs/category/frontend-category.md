@@ -1043,7 +1043,7 @@ Category-products success envelope with no matches:
 }
 ```
 
-Nonempty products use Product from types/product.ts, including _id/productId/name/slug/category, images, variants, customization, pricing, ratings and SEO. Product/card consumers unwrap the inner products array, not the full envelope.
+Nonempty products use Product from types/product.ts, including _id/productId/name/slug/category, images, variants, customization, pricing, rating and SEO. Product/card consumers unwrap the inner products array, not the full envelope.
 
 ## 20. Frontend Integration Examples and Data Flow Walkthroughs
 

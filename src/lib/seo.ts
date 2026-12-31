@@ -165,40 +165,6 @@ function offer(
   };
 }
 
-function verifiedAggregateRating(product: Product) {
-  const average = product.ratings?.average;
-  const reviewCount = product.reviewCount;
-  const distribution = product.ratings?.distribution;
-  if (
-    !Number.isFinite(average) ||
-    average < 1 ||
-    average > 5 ||
-    !Number.isInteger(reviewCount) ||
-    reviewCount <= 0 ||
-    !distribution ||
-    typeof distribution !== "object"
-  ) {
-    return undefined;
-  }
-
-  const counts = Object.values(distribution);
-  if (
-    !counts.length ||
-    counts.some((count) => !Number.isInteger(count) || count < 0) ||
-    counts.reduce((sum, count) => sum + count, 0) !== reviewCount
-  ) {
-    return undefined;
-  }
-
-  return {
-    "@type": "AggregateRating",
-    ratingValue: Number(average.toFixed(2)),
-    bestRating: 5,
-    worstRating: 1,
-    reviewCount,
-  };
-}
-
 export function buildProductJsonLd(product: Product): JsonLdValue | null {
   const name = cleanText(product.name);
   const identifier = cleanText(product.productId || product._id);
@@ -222,7 +188,6 @@ export function buildProductJsonLd(product: Product): JsonLdValue | null {
   // product rich-result markup. Rendering nothing is safer than guessing.
   if (!offers.length) return null;
 
-  const rating = verifiedAggregateRating(product);
   return {
     "@context": "https://schema.org",
     "@type": "Product",
@@ -233,7 +198,6 @@ export function buildProductJsonLd(product: Product): JsonLdValue | null {
     sku: identifier,
     brand: { "@type": "Brand", name: BRAND_NAME },
     offers: offers.length === 1 ? offers[0] : offers,
-    ...(rating ? { aggregateRating: rating } : {}),
   };
 }
 

@@ -68,10 +68,14 @@ export function ProductInfo({
     isProductPrice(price);
   const canBuy = ready && available;
 
+  const rating =
+    typeof product.rating === "number" && Number.isFinite(product.rating)
+      ? product.rating
+      : 0;
+
   const ratingLabel = useMemo(
-    () =>
-      `${product.ratings.average.toFixed(1)} out of 5 from ${product.reviewCount} reviews`,
-    [product.ratings.average, product.reviewCount],
+    () => `${rating.toFixed(1)} out of 5 stars`,
+    [rating],
   );
 
   const add = () => {
@@ -123,7 +127,7 @@ export function ProductInfo({
           ? { images: [...customization.images] }
           : {}),
         ...(product.customization.spotifyLink &&
-        customization.spotifyLink.trim()
+          customization.spotifyLink.trim()
           ? { spotifyLink: customization.spotifyLink.trim() }
           : {}),
       },
@@ -184,11 +188,7 @@ export function ProductInfo({
       >
         <Star aria-hidden className="fill-warning text-warning size-4" />
         <span className="font-semibold">
-          {product.ratings.average.toFixed(1)}
-        </span>
-        <span className="text-muted-foreground">
-          ({product.reviewCount} reviews)
-        </span>
+          <span className="font-semibold">{rating.toFixed(1)}</span>        </span>
       </div>
       <div className="border-border mt-7 border-y py-6">
         <Price price={price} />

@@ -38,8 +38,8 @@ const product = (variants = [variant("DEFAULT", {}, 49.95)]) => ({
   customization: { text: true, images: true, spotifyLink: true },
   isAvailable: true,
   tags: [],
-  ratings: { average: 4.5 },
-  reviewCount: 2,
+  rating: 4.5,
+  review_id: [],
   category: "Gifts",
   attributes: [],
 });

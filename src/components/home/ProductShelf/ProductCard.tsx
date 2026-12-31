@@ -90,14 +90,13 @@ export function ProductCard({
             <span>{currency.format(price)}</span>
           </p>
         </div>
-        {product.ratings.average > 0 ? (
+        {product.rating > 0 ? (
           <p
             className="text-muted-foreground mt-2 flex items-center gap-1 text-xs"
-            aria-label={`${product.ratings.average.toFixed(1)} out of 5 stars`}
+            aria-label={`${product.rating.toFixed(1)} out of 5 stars`}
           >
             <Star aria-hidden className="fill-warning text-warning size-3.5" />
-            <span>{product.ratings.average.toFixed(1)}</span>
-            {product.reviewCount ? <span>({product.reviewCount})</span> : null}
+            <span>{product.rating.toFixed(1)}</span>
           </p>
         ) : null}
       </div>
